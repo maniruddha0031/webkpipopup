@@ -1,0 +1,205 @@
+// Sample data used by the dashboard
+window.DATA = {
+  org: "Bayside Group LLC",
+  location: "America / Los Angeles",
+  weather: "64° Clear",
+  date: "08 / 05 / 2025",
+  kpis: [
+    {
+      id: "sales", label: "Total Net Sales", value: "$4,285", wtd: "$6,142",
+      today: { lw: "+10.31%", ly: "-3.3%" }, wtd_d: { lw: "+10.31%", ly: "+1.3%" },
+      footerA: { k: "Transactions", v: "320" }, footerB: { k: "Fct. Sales", v: "$4,000" },
+      sparkline: [22, 28, 24, 30, 26, 34, 32, 38, 42, 36, 44, 48],
+      accent: "indigo"
+    },
+    {
+      id: "cash", label: "Cash +/-", value: "-$47", wtd: "+$611",
+      today: { lw: "+10.11%", ly: "-1.3%" }, wtd_d: { lw: "+50.31%", ly: "+5.3%" },
+      footerA: { k: "Labor $", v: "$320" }, footerB: { k: "OT $", v: "$40" },
+      sparkline: [12, 14, 10, 18, 20, 16, 22, 18, 14, 16, 10, -6],
+      accent: "sage"
+    },
+    {
+      id: "labor", label: "Labor %", value: "32%", wtd: "29%",
+      today: { lw: "-11.21%", ly: "-3.3%" }, wtd_d: { lw: "+21.10%", ly: "+5.1%" },
+      footerA: { k: "Early In", v: "$10" }, footerB: { k: "Late Out", v: "$100" },
+      sparkline: [18, 22, 20, 24, 26, 28, 30, 34, 32, 30, 33, 32],
+      accent: "indigo"
+    },
+    {
+      id: "loss", label: "Time Loss", value: "$40", wtd: "$55",
+      today: { lw: "+1.31%", ly: "-3.3%" }, wtd_d: { lw: "+11.51%", ly: "+5.1%" },
+      footerA: { k: "Waste", v: "$120" }, footerB: { k: "Theo.", v: "23%" },
+      sparkline: [28, 32, 30, 36, 34, 40, 38, 42, 44, 48, 46, 40],
+      accent: "rose"
+    },
+    {
+      id: "food", label: "Food Cost %", value: "33%", wtd: "32%",
+      today: { lw: "-10.61%", ly: "-2.1%" }, wtd_d: { lw: "+60.31%", ly: "+5.3%" },
+      footerA: { k: "Waste", v: "$120" }, footerB: { k: "Theo.", v: "23%" },
+      sparkline: [30, 28, 32, 30, 34, 32, 36, 33, 35, 34, 33, 33],
+      accent: "amber"
+    }
+  ],
+  topStores: [
+    { rank: 1, name: "Rancho #3096", city: "San Bernardino", score: 94 },
+    { rank: 2, name: "Downtown #2104", city: "Los Angeles", score: 89 },
+    { rank: 3, name: "Westside #1882", city: "Culver City", score: 85 },
+    { rank: 4, name: "Northgate #4411", city: "Burbank", score: 82 },
+    { rank: 5, name: "Lakeside #3340", city: "Sacramento", score: 79 }
+  ],
+  bottomStores: [
+    { rank: 21, name: "Southbay #1122", city: "Torrance", score: 54 },
+    { rank: 22, name: "Uptown #2278", city: "Pasadena", score: 51 },
+    { rank: 23, name: "Valley #3319", city: "Van Nuys", score: 48 },
+    { rank: 24, name: "Eastside #4502", city: "Riverside", score: 44 },
+    { rank: 25, name: "Harbor #5580", city: "Long Beach", score: 39 }
+  ],
+  netSalesByStore: [
+    { name: "Rancho #3096", val: 112000 },
+    { name: "Downtown #2104", val: 98000 },
+    { name: "Westside #1882", val: 87000 },
+    { name: "Northgate #4411", val: 79000 },
+    { name: "Lakeside #3340", val: 76000 },
+    { name: "Southbay #1122", val: 74000 },
+    { name: "Uptown #2278", val: 73000 },
+    { name: "Valley #3319", val: 72000 },
+    { name: "Eastside #4502", val: 71000 },
+    { name: "Harbor #5580", val: 62000 }
+  ],
+  laborSplh: [
+    { d: "04/15", labor: 28, splh: 140 },
+    { d: "04/16", labor: 22, splh: 160 },
+    { d: "04/17", labor: 31, splh: 155 },
+    { d: "04/18", labor: 38, splh: 220 },
+    { d: "04/19", labor: 26, splh: 170 },
+    { d: "04/20", labor: 33, splh: 150 },
+    { d: "04/21", labor: 42, splh: 135 }
+  ],
+  modules: {
+    labor: [
+      ["Scheduled Hrs", "412", "2,840", "408", "2,810", "3,200"],
+      ["Sch. Labor %", "24.2%", "24.5%", "23.8%", "24.1%", "24.0%"],
+      ["SPLH", "$62.50", "$58.20", "$64.10", "$59.40", "$60.10"],
+      ["Variance (Fct vs Sch)", "+4.2h", "+18.5h", "+1.2h", "+12.4h", "+14.0h"]
+    ],
+    inventory: [
+      ["Waste $", "$142", "$842", "$120", "$790", "$910"],
+      ["Food Cost %", "31.2%", "30.5%", "29.8%", "30.1%", "30.0%"],
+      ["Variance (Act vs Theo)", "1.4%", "1.2%", "0.8%", "1.0%", "0.9%"],
+      ["Stockout Alerts", "2", "5", "1", "4", "6"]
+    ],
+    payroll: [
+      ["Total Labor $", "$4,210", "$28,400", "$4,080", "$27,900", "$31,000"],
+      ["Overtime $", "$240", "$1,420", "$180", "$1,200", "$1,600"],
+      ["Act Labor %", "25.8%", "25.2%", "24.9%", "25.0%", "25.1%"],
+      ["Variance (Act vs Sch %)", "+1.6%", "+0.7%", "+1.1%", "+0.9%", "+1.1%"]
+    ],
+    cashSales: [
+      ["Refunds", "$82", "$412", "$45", "$380", "$450"],
+      ["Voids", "$45", "$210", "$38", "$195", "$225"],
+      ["Compensation", "$120", "$640", "$95", "$590", "$680"],
+      ["Cash +/-", "+$14", "+$142", "-$8", "+$112", "+$124"]
+    ]
+  },
+  comparisons: [
+    { id: "cur_lw", title: "CUR vs LW", sub: "Same day", delta: "-8%", dir: "neg" },
+    { id: "cur_ly", title: "CUR vs LY", sub: "Same day", delta: "-7%", dir: "neg" },
+    { id: "wtd_lw", title: "WTD vs LW", sub: "Week to date", delta: "-6%", dir: "neg" },
+    { id: "wtd_ly", title: "WTD vs LY", sub: "Week to date", delta: "-5%", dir: "neg" },
+    { id: "mtd_lw", title: "MTD vs LM", sub: "Month to date", delta: "+2%", dir: "pos" },
+    { id: "mtd_ly", title: "MTD vs LY", sub: "Month to date", delta: "+4%", dir: "pos" }
+  ],
+  modalStores: [
+    { rank: 1, name: "Rancho #3096", val: 27 },
+    { rank: 2, name: "Downtown #2104", val: 17 },
+    { rank: 3, name: "Westside #1882", val: 21 },
+    { rank: 4, name: "Northgate #4411", val: 11 },
+    { rank: 5, name: "Lakeside #3340", val: 44 },
+    { rank: 6, name: "Southbay #1122", val: 24 },
+    { rank: 7, name: "Uptown #2278", val: 29 },
+    { rank: 8, name: "Valley #3319", val: 33 }
+  ],
+  storeCards: [
+    { name: "Oquirrh Mountain", score: 49, status: "critical",
+      actualSales: "$4,285", actualRank: 54,
+      foodCost: "33%", foodRank: 43,
+      cash: "-$47", cashRank: 32,
+      labor: "32%", laborRank: 55,
+      loss: "$40", lossRank: 51,
+      insight: "Labor drift vs schedule is the largest driver. Shift coverage gaps at 4–6pm window."
+    },
+    { name: "Tabernacle", score: 55, status: "critical",
+      actualSales: "$4,285", actualRank: 54,
+      foodCost: "33%", foodRank: 11,
+      cash: "-$47", cashRank: 21,
+      labor: "32%", laborRank: 55,
+      loss: "$40", lossRank: 51,
+      insight: "Cash variance is recurring Sundays. Suggest cashier reconciliation audit."
+    },
+    { name: "Murray", score: 66, status: "warning",
+      actualSales: "$4,285", actualRank: 54,
+      foodCost: "33%", foodRank: 43,
+      cash: "-$47", cashRank: 12,
+      labor: "32%", laborRank: 55,
+      loss: "$40", lossRank: 51,
+      insight: "Food cost creeping +1.2pts over the last 2 weeks; waste category: proteins."
+    },
+    { name: "Trail Crossing", score: 71, status: "warning",
+      actualSales: "$4,285", actualRank: 14,
+      foodCost: "33%", foodRank: 23,
+      cash: "-$47", cashRank: 32,
+      labor: "32%", laborRank: 55,
+      loss: "$40", lossRank: 51,
+      insight: "Labor strong, but time loss high from late-out. Suggest shift handoff training."
+    },
+    { name: "Clearfield", score: 82, status: "good",
+      actualSales: "$4,285", actualRank: 14,
+      foodCost: "33%", foodRank: 21,
+      cash: "-$47", cashRank: 32,
+      labor: "32%", laborRank: 55,
+      loss: "$40", lossRank: 51,
+      insight: "Above target on 4 of 5 KPIs. Candidate for playbook sharing."
+    },
+    { name: "Bayshore", score: 88, status: "good",
+      actualSales: "$5,104", actualRank: 8,
+      foodCost: "28%", foodRank: 6,
+      cash: "+$12", cashRank: 4,
+      labor: "26%", laborRank: 12,
+      loss: "$22", lossRank: 14,
+      insight: "Top-quartile on cost controls. Forecast accuracy 94%."
+    },
+    { name: "Parkside", score: 74, status: "warning",
+      actualSales: "$3,910", actualRank: 31,
+      foodCost: "34%", foodRank: 48,
+      cash: "-$28", cashRank: 26,
+      labor: "30%", laborRank: 41,
+      loss: "$33", lossRank: 37,
+      insight: "Food cost variance concentrated in produce; expiry tracking recommended."
+    },
+    { name: "Midtown", score: 61, status: "warning",
+      actualSales: "$4,112", actualRank: 28,
+      foodCost: "35%", foodRank: 55,
+      cash: "-$62", cashRank: 48,
+      labor: "34%", laborRank: 58,
+      loss: "$52", lossRank: 62,
+      insight: "Compound issue across labor + food. Store visit escalation suggested."
+    },
+    { name: "Hillcrest", score: 91, status: "good",
+      actualSales: "$5,860", actualRank: 3,
+      foodCost: "27%", foodRank: 4,
+      cash: "+$24", cashRank: 2,
+      labor: "24%", laborRank: 6,
+      loss: "$18", lossRank: 9,
+      insight: "Flagship performer. All KPIs within target; export as benchmark."
+    },
+    { name: "Riverbend", score: 58, status: "critical",
+      actualSales: "$3,120", actualRank: 52,
+      foodCost: "36%", foodRank: 62,
+      cash: "-$88", cashRank: 58,
+      labor: "36%", laborRank: 60,
+      loss: "$68", lossRank: 65,
+      insight: "Sales underperforming forecast 12 straight days. Demand-side investigation."
+    }
+  ]
+};

@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en" style="--indigo: #2D3BE0;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Organization Dashboard</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="./AI Organization Dashboard_files/css2" rel="stylesheet">
+<link rel="stylesheet" href="./AI Organization Dashboard_files/styles.css">
+
+<script src="./AI Organization Dashboard_files/react.development.js.download"></script>
+<script src="./AI Organization Dashboard_files/react-dom.development.js.download"></script>
+<script src="./AI Organization Dashboard_files/babel.min.js.download"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
+<body>
+
+<div id="root"></div>
+<div id="kpi-modal-root"></div>
+
+<script src="./AI Organization Dashboard_files/data.js.download"></script>
+
+<script type="text/babel">
+/* global React, ReactDOM */
+var { useState, useMemo, useEffect } = React;
+var D = window.DATA;
+
+/* ===================== ICONS ===================== */
+const I = {
+  home: (s=18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 11L12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9"/></svg>,
+  store: (s=18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 9l1-4h16l1 4v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V9z"/><path d="M5 11v9h14v-9"/></svg>,
+  chart: (s=18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 19V5M4 19h16M8 15v-4M12 15V9M16 15v-7"/></svg>,
+  clock: (s=18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>,
+  layers: (s=18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5M3 18l9 5 9-5"/></svg>,
+  bag: (s=18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>,
+  cog: (s=18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.3 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.3l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>,
+  trend: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>,
+  bars: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>,
+  table: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>,
+  bulb: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M9 18h6M10 22h4"/><path d="M12 2a6 6 0 0 0-4 10.5c.7.6 1 1.5 1 2.5v1h6v-1c0-1 .3-1.9 1-2.5A6 6 0 0 0 12 2z"/></svg>,
+  line: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg>,
+  search: (s=16) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>,
+  download: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 4v12m0 0l-4-4m4 4l4-4"/><path d="M4 20h16"/></svg>,
+  cal: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>,
+  x: (s=16) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>,
+  sort: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3"/></svg>,
+  caret: (s=12) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6"/></svg>,
+  sparkle: (s=14) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 3v4M5 17v4M3 5h4M17 19h4"/></svg>,
+  cloud: (s=16) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 0 1 17 18H7z"/></svg>
+};
+
+/* ===================== Sparkline ===================== */
+function Sparkline({ data, color = "#2D3BE0" }) {
+  const w = 200, h = 28, pad = 2;
+  const min = Math.min(...data), max = Math.max(...data);
+  const range = max - min || 1;
+  const pts = data.map((d, i) => {
+    const x = pad + (i / (data.length - 1)) * (w - pad * 2);
+    const y = h - pad - ((d - min) / range) * (h - pad * 2);
+    return [x, y];
+  });
+  const path = pts.map((p, i) => (i === 0 ? `M${p[0]},${p[1]}` : `L${p[0]},${p[1]}`)).join(" ");
+  const areaPath = `${path} L${pts[pts.length - 1][0]},${h} L${pts[0][0]},${h} Z`;
+  return (
+    <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+      <path d={areaPath} fill={color} opacity="0.1" />
+      <path d={path} fill="none" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="2.2" fill={color} />
+    </svg>
+  );
+}
+
+/* ===================== Rail ===================== */
+function Rail({ view, setView }) {
+  return (
+    <aside className="rail">
+      <div className="brand">B</div>
+      <nav>
+        <button className={view === "overview" ? "active" : ""} onClick={() => setView("overview")} title="Overview">{I.home(18)}</button>
+        <button className={view === "stores" ? "active" : ""} onClick={() => setView("stores")} title="Stores">{I.store(18)}</button>
+        <button title="Schedule">{I.clock(18)}</button>
+        <button title="Inventory">{I.layers(18)}</button>
+        <button title="Sales">{I.bag(18)}</button>
+        <button title="Reports">{I.chart(18)}</button>
+      </nav>
+      <div className="spacer" />
+      <button className="ibtn" style={{ color: "rgba(246,243,236,0.55)" }} title="Settings">{I.cog(18)}</button>
+      <div style={{ height: 10 }} />
+      <div className="me">JA</div>
+    </aside>
+  );
+}
+
+/* ===================== Topbar ===================== */
+function Topbar({ view }) {
+  return (
+    <div className="topbar">
+      <div className="crumb">
+        <div className="eyebrow">{view === "overview" ? "Organization · Overview" : "Organization · Stores"}</div>
+        <div className="title">
+          {view === "overview" ? "Bayside Group LLC" : "Store Performance"}
+        </div>
+      </div>
+      <div className="tb-spacer" />
+      <div className="chip">{I.cloud(16)} 64° · Los Angeles</div>
+      <div className="chip"><span className="dot" /> Live · syncing</div>
+      <div className="org-switch">
+        <div className="oi">B</div>
+        Bayside Group LLC
+        {I.caret(12)}
+      </div>
+    </div>
+  );
+}
+
+/* ===================== KPI Tile ===================== */
+function KpiTile({ k, onOpen }) {
+  const colorMap = { indigo: "#2D3BE0", sage: "#3E7A59", amber: "#C9862A", rose: "#C0443A" };
+  const color = colorMap[k.accent] || "#2D3BE0";
+  const dv = v => (v||'').charAt(0) === '+' ? 'delta-pos' : 'delta-neg';
+  return (
+    <div className="kpi">
+      <div className="lbl">
+        <span>{k.label}</span>
+        <span className="trend" onClick={e => { e.stopPropagation(); window.openLaborModal && window.openLaborModal(k.id); }} style={{cursor:'pointer'}}>{I.trend(12)}</span>
+      </div>
+      <div className="val-row">
+        <div className="val">{k.value}</div>
+        <div className="wtd">
+          <div className="wtd-lbl">WTD</div>
+          <b style={{color}}>{k.wtd}</b>
+        </div>
+      </div>
+      <Sparkline data={k.sparkline} color={color} />
+      <div className="cmp">
+        <div className="cmp-row-k">
+          <span className="lb">Today</span>
+          <span className="vs">VS LW</span>
+          <span className={`dv ${dv(k.today.lw)}`}>{k.today.lw}</span>
+          <span className="vs">VS LY</span>
+          <span className={`dv ${dv(k.today.ly)}`}>{k.today.ly}</span>
+        </div>
+        <div className="cmp-row-k">
+          <span className="lb">WTD</span>
+          <span className="vs">VS LW</span>
+          <span className={`dv ${dv(k.wtd_d&&k.wtd_d.lw)}`}>{k.wtd_d&&k.wtd_d.lw}</span>
+          <span className="vs">VS LY</span>
+          <span className={`dv ${dv(k.wtd_d&&k.wtd_d.ly)}`}>{k.wtd_d&&k.wtd_d.ly}</span>
+        </div>
+      </div>
+      <div className="footer">
+        <span>{k.footerA.k} <b>{k.footerA.v}</b></span>
+        <span>{k.footerB.k} <b>{k.footerB.v}</b></span>
+      </div>
+    </div>
+  );
+}
+
+/* ===================== AI Insight Tile ===================== */
+function AiTile() {
+  return (
+    <div className="kpi ai">
+      <div className="lbl">
+        <span>AI Insight</span>
+        <span className="trend">{I.sparkle(12)}</span>
+      </div>
+      <div className="insights">
+        <div className="ins"><span className="pill">Labor</span> up 0.8% above target — concentrated in 2 regions.</div>
+        <div className="ins"><span className="pill">SPLH</span> drop detected at 12 stores (avg −6.2%).</div>
+      </div>
+      <button className="more">View all 14 insights →</button>
+    </div>
+  );
+}
+
+/* ===================== Store performance panel ===================== */
+function StorePerformance() {
+  return (
+    <div className="panel">
+      <div className="hdr">
+        <div>
+          <div className="sub">Score · Rank</div>
+          <h3>Store performance</h3>
+        </div>
+        <a href="#">View all 62 →</a>
+      </div>
+      <div className="perf">
+        <div className="col">
+          <div className="colhdr"><span>Top 5</span><span>Score</span></div>
+          {D.topStores.map(s => (
+            <div className="rank-item top" key={s.rank}>
+              <div className="rank">{s.rank}</div>
+              <div>
+                <div className="name">{s.name}</div>
+                <div className="city">{s.city}</div>
+              </div>
+              <div className="score">{s.score}</div>
+            </div>
+          ))}
+        </div>
+        <div className="col">
+          <div className="colhdr"><span>Bottom 5</span><span>Score</span></div>
+          {D.bottomStores.map(s => (
+            <div className="rank-item bot" key={s.rank}>
+              <div className="rank">{s.rank}</div>
+              <div>
+                <div className="name">{s.name}</div>
+                <div className="city">{s.city}</div>
+              </div>
+              <div className="score">{s.score}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ===================== Net sales by store ===================== */
+function NetSales() {
+  const stores = D.netSalesByStore.slice(0, 5);
+  const max = Math.max(...stores.map(s => s.val));
+  return (
+    <div className="panel">
+      <div className="hdr">
+        <div>
+          <div className="sub">WTD · top 5 by location</div>
+          <h3>Net sales by store</h3>
+        </div>
+        <a href="#">Open report →</a>
+      </div>
+      <div className="bars">
+        {stores.map((s, i) => (
+          <div className="bar-row" key={i}>
+            <div className="name">{s.name}</div>
+            <div className="bar"><div className="fill" style={{ width: `${(s.val / max) * 100}%` }} /></div>
+            <div className="val">${s.val.toLocaleString()}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ===================== Payroll grid (replaces Labor% vs SPLH chart) ===================== */
+function PayrollGrid() {
+  const rows = D.modules.payroll;
+  return (
+    <div className="panel">
+      <div className="hdr">
+        <div>
+          <div className="sub">WTD · payroll summary</div>
+          <h3>Payroll Module</h3>
+        </div>
+        <a href="#">View detail →</a>
+      </div>
+      <div style={{ overflowX: "auto", flex: 1, minHeight: 0 }}>
+        <table className="panel-tbl" style={{ height: "100%" }}>
+          <thead>
+            <tr>
+              <th>KPI</th>
+              <th>CUR</th>
+              <th>WTD</th>
+              <th>LW (SD)</th>
+              <th>LW (WTD)</th>
+              <th>LW (TOT)</th>
+            </tr>
+          </thead>
+          <tbody style={{ verticalAlign: "middle" }}>
+            {rows.map((r, i) => (
+              <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ===================== Module tables ===================== */
+function ModuleTable({ title, rows }) {
+  return (
+    <div className="mod">
+      <div className="mod-hdr">
+        <h3>{title}</h3>
+        <button className="ibtn">{I.chart(14)}</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>KPI</th>
+            <th>CUR</th>
+            <th>WTD</th>
+            <th>LW (SD)</th>
+            <th>LW (WTD)</th>
+            <th>LW (TOT)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+Object.assign(window, { I, Sparkline, Rail, Topbar, KpiTile, AiTile, StorePerformance, NetSales, PayrollGrid, ModuleTable });
+</script>
+
+<script type="text/babel">
+/* global React, DATA, I, Sparkline */
+var { useState: useStateM, useMemo: useMemoM, useEffect: useEffectM, useRef: useRefM } = React;
+
+/* ===================== KPI Drill-down Modal ===================== */
+function KpiModal({ kpi, onClose }) {
+  const [mode, setMode] = useStateM("historical");
+  const [view, setView] = useStateM("bars");
+  const [sort, setSort] = useStateM("rank");
+  const [selected, setSelected] = useStateM([1,2,3,4,5]);
+  const [cmp, setCmp] = useStateM("cur_lw");
+
+  const stores = window.DATA.modalStores;
+  const sorted = useMemoM(() => {
+    const arr = [...stores];
+    if (sort === "az") arr.sort((a,b)=>a.name.localeCompare(b.name));
+    else arr.sort((a,b)=>a.rank-b.rank);
+    return arr;
+  }, [sort]);
+
+  const visible = stores.filter(s => selected.includes(s.rank));
+  const toggle = (r) => setSelected(selected.includes(r) ? selected.filter(x=>x!==r) : [...selected, r]);
+
+  return (
+    <div className={`modal-wrap ${kpi ? "open" : ""}`} onClick={(e) => { if (e.target.classList.contains("modal-wrap")) onClose(); }}>
+      {kpi && (
+        <div className="modal">
+          <header>
+            <div className="sel">
+              <span style={{ width: 16, height: 16, background: "var(--indigo-soft)", borderRadius: 4, display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--indigo)" }}>{I.chart(11)}</span>
+              <b>{kpi.label}</b>
+              {I.caret(12)}
+            </div>
+            <div className="tabs">
+              <button className={mode === "historical" ? "active" : ""} onClick={() => setMode("historical")}>Historical</button>
+              <button className={mode === "stores" ? "active" : ""} onClick={() => setMode("stores")}>Store vs Store</button>
+            </div>
+            <div className="viewtoggle">
+              <button className={view === "bars" ? "active" : ""} onClick={() => setView("bars")} title="Bars">{I.bars(14)}</button>
+              <button className={view === "line" ? "active" : ""} onClick={() => setView("line")} title="Trend">{I.line(14)}</button>
+              <button className={view === "table" ? "active" : ""} onClick={() => setView("table")} title="Table">{I.table(14)}</button>
+              <button className={view === "ai" ? "active" : ""} onClick={() => setView("ai")} title="AI Insights">{I.bulb(14)}</button>
+            </div>
+            <button className="ibtn" style={{ marginLeft: 8 }}>{I.download(14)}</button>
+            <button className="ibtn" onClick={onClose}>{I.x(16)}</button>
+          </header>
+          <div className="body">
+            {mode === "historical" ? (
+              <div className="side">
+                <h4>Comparison</h4>
+                {window.DATA.comparisons.map(c => (
+                  <div key={c.id} className={`cmp-row ${c.dir} ${cmp === c.id ? "active" : ""}`} onClick={() => setCmp(c.id)}>
+                    <div className="t">{c.title}<span className="d">{c.delta}</span></div>
+                    <div className="s">{c.sub}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="side">
+                <h4>Stores · {selected.length}/{stores.length}</h4>
+                <div className="store-search">{I.search(14)}<input placeholder="Search" /></div>
+                <div className="sortseg">
+                  <button className={sort === "rank" ? "active" : ""} onClick={() => setSort("rank")}>By Rank</button>
+                  <button className={sort === "az" ? "active" : ""} onClick={() => setSort("az")}>A–Z</button>
+                </div>
+                {sorted.map(s => (
+                  <div key={s.rank} className={`store-chip ${selected.includes(s.rank) ? "selected" : "muted"}`} onClick={() => toggle(s.rank)}>
+                    <span>{s.name}</span>
+                    <span className="n">{s.rank}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="chart-area">
+              {view === "bars" && <BarsView stores={visible} kpi={kpi} />}
+              {view === "line" && <LineView stores={visible} kpi={kpi} />}
+              {view === "table" && <TableView stores={visible} kpi={kpi} />}
+              {view === "ai" && <AiView stores={visible} kpi={kpi} />}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BarsView({ stores, kpi }) {
+  const w = 620, h = 340, pad = { t: 20, r: 20, b: 60, l: 50 };
+  const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+  const max = Math.max(50, ...stores.map(s => s.val));
+  const bx = i => pad.l + (i + 0.5) * (iw / Math.max(stores.length, 1));
+  const bw = stores.length ? Math.min(54, (iw / stores.length) * 0.55) : 20;
+  const y = v => pad.t + ih - (v / max) * ih;
+
+  return (
+    <>
+      <svg className="chart-svg" viewBox={`0 0 ${w} ${h}`}>
+        {[0, 10, 20, 30, 40, 50].map((v, i) => (
+          <g key={i}>
+            <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} stroke="#EEF0F4" strokeDasharray={i === 0 ? "" : "2 3"} />
+            <text x={pad.l - 6} y={y(v) + 3} fontSize="10" fontFamily="Inter, system-ui, sans-serif" textAnchor="end" fill="#8A90A0">{v}%</text>
+          </g>
+        ))}
+        {stores.map((s, i) => (
+          <g key={s.rank}>
+            <rect x={bx(i) - bw / 2} y={y(s.val)} width={bw} height={ih - (y(s.val) - pad.t)} fill="#2D3BE0" opacity="0.85" rx="2" />
+            <text x={bx(i)} y={y(s.val) - 6} fontSize="11" fontFamily="Inter, system-ui, sans-serif" textAnchor="middle" fill="#0E1116" fontWeight="600">{s.val}%</text>
+            <text x={bx(i)} y={h - 36} fontSize="10.5" fontFamily="Inter, system-ui, sans-serif" textAnchor="middle" fill="#2A2F38">{s.name.split(" ")[0]}</text>
+            <text x={bx(i)} y={h - 22} fontSize="9.5" fontFamily="Inter, system-ui, sans-serif" textAnchor="middle" fill="#8A90A0">{s.name.split(" ")[1] || ""}</text>
+          </g>
+        ))}
+      </svg>
+      <div className="x-label">{kpi.label.toUpperCase()} · CURRENT</div>
+    </>
+  );
+}
+
+function LineView({ stores, kpi }) {
+  const w = 620, h = 340, pad = { t: 20, r: 20, b: 50, l: 50 };
+  const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+  const days = 7;
+  const series = stores.map((s, idx) => {
+    const base = s.val;
+    return Array.from({length: days}, (_, i) => Math.max(5, base + Math.sin(i * 0.9 + idx) * 8 + (idx - 2) * 2));
+  });
+  const max = Math.max(...series.flat(), 50);
+  const x = i => pad.l + (i / (days - 1)) * iw;
+  const y = v => pad.t + ih - (v / max) * ih;
+  const colors = ["#2D3BE0", "#C9862A", "#3E7A59", "#C0443A", "#1E289E", "#8A5BD9", "#5D6F2F", "#C25B93"];
+
+  return (
+    <>
+      <svg className="chart-svg" viewBox={`0 0 ${w} ${h}`}>
+        {[0, 15, 30, 45].map((v, i) => (
+          <g key={i}>
+            <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} stroke="#EEF0F4" strokeDasharray={i === 0 ? "" : "2 3"} />
+            <text x={pad.l - 6} y={y(v) + 3} fontSize="10" fontFamily="Inter, system-ui, sans-serif" textAnchor="end" fill="#8A90A0">{v}%</text>
+          </g>
+        ))}
+        {series.map((s, i) => {
+          const path = s.map((v, j) => `${j === 0 ? "M" : "L"}${x(j)},${y(v)}`).join(" ");
+          return <path key={i} d={path} fill="none" stroke={colors[i % colors.length]} strokeWidth="1.6" />;
+        })}
+        {Array.from({length: days}).map((_, i) => (
+          <text key={i} x={x(i)} y={h - 22} fontSize="10" fontFamily="Inter, system-ui, sans-serif" textAnchor="middle" fill="#5A6070">D{i+1}</text>
+        ))}
+      </svg>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginTop: 4, fontSize: 11, fontFamily: "Inter, system-ui, sans-serif", color: "#5A6070" }}>
+        {stores.map((s, i) => (
+          <span key={s.rank}><span style={{ display: "inline-block", width: 10, height: 2, background: colors[i%colors.length], marginRight: 6, verticalAlign: "middle" }} />{s.name}</span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function TableView({ stores, kpi }) {
+  return (
+    <div style={{ overflow: "auto" }}>
+      <table className="datatable">
+        <thead>
+          <tr>
+            <th>Store</th>
+            <th>Rank</th>
+            <th>Current</th>
+            <th>WTD</th>
+            <th>LW</th>
+            <th>LY</th>
+            <th>Δ vs Target</th>
+          </tr>
+        </thead>
+        <tbody>
+          {stores.map(s => (
+            <tr key={s.rank}>
+              <td>{s.name}</td>
+              <td>{s.rank}</td>
+              <td>{s.val}%</td>
+              <td>{(s.val - 2).toFixed(1)}%</td>
+              <td>{(s.val + 3).toFixed(1)}%</td>
+              <td>{(s.val - 4).toFixed(1)}%</td>
+              <td style={{ color: s.val > 25 ? "#C0443A" : "#3E7A59" }}>{s.val > 25 ? "+" : "−"}{Math.abs(s.val - 25).toFixed(1)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function AiView({ stores, kpi }) {
+  return (
+    <div className="ai-panel">
+      <h5>AI Analysis · {kpi.label}</h5>
+      <div className="hl">Labor % is trending 4.2pts above target, driven by 3 specific stores.</div>
+      <div className="block"><b>Root cause</b> — Lakeside #3340 (44%) and Southbay #1122 (24%) are running consistently above plan. Shift-level data shows evening coverage exceeds forecast demand by ~22%.</div>
+      <div className="block"><b>Recommendation</b> — Reduce PM shift coverage by 1 associate at the flagged stores from Tue–Thu. Estimated weekly savings: <b>$3,820</b> with no projected SPLH impact.</div>
+      <div className="block"><b>Related signal</b> — SPLH correlation with labor % has weakened from 0.74 to 0.51 this quarter — a possible indicator of overstaffing vs demand shifts.</div>
+    </div>
+  );
+}
+
+window.KpiModal = KpiModal;
+</script>
+
+<script type="text/babel">
+/* global React, ReactDOM, DATA, I, Rail, Topbar, KpiTile, AiTile, StorePerformance, NetSales, PayrollGrid, ModuleTable, KpiModal */
+var { useState, useEffect } = React;
+
+function StoreCard({ s }) {
+  const pct = Math.max(6, Math.min(100, s.score));
+  return (
+    <div className="store-card">
+      <div className="head">
+        <div className="store-name">{s.name}</div>
+        <div className="store-meta">
+          <span className="ml">Score · WTD</span>
+          <span className="score-num">{s.score}</span>
+        </div>
+        <div className={`score-bar status-${s.status}`}><div className="f" style={{ width: `${pct}%` }} /></div>
+        <div className={`score-tag status-${s.status}`}><span className="d" />{s.status}</div>
+      </div>
+      <div className="store-kpi">
+        <div className="kn"><span className="dt" />Actual Sales</div>
+        <div>
+          <span className="kv">{s.actualSales}</span>
+          <div className="rk">rank <span className="rn">#{s.actualRank}</span></div>
+        </div>
+      </div>
+      <div className="store-kpi">
+        <div className="kn food"><span className="dt" />Food Cost %</div>
+        <div>
+          <span className="kv">{s.foodCost}</span>
+          <div className="rk">rank <span className="rn">#{s.foodRank}</span></div>
+        </div>
+      </div>
+      <div className="store-kpi">
+        <div className="kn cash"><span className="dt" />Cash +/-</div>
+        <div>
+          <span className="kv">{s.cash}</span>
+          <div className="rk">rank <span className="rn">#{s.cashRank}</span></div>
+        </div>
+      </div>
+      <div className="store-kpi">
+        <div className="kn labor"><span className="dt" />Labor %</div>
+        <div>
+          <span className="kv">{s.labor}</span>
+          <div className="rk">rank <span className="rn">#{s.laborRank}</span></div>
+        </div>
+      </div>
+      <div className="store-kpi">
+        <div className="kn loss"><span className="dt" />Time Loss</div>
+        <div>
+          <span className="kv">{s.loss}</span>
+          <div className="rk">rank <span className="rn">#{s.lossRank}</span></div>
+        </div>
+      </div>
+      <div className="ai-foot">
+        <span className="lb">AI</span>
+        <span>{s.insight}</span>
+      </div>
+    </div>
+  );
+}
+
+function StoresView() {
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState("worst");
+  const base = window.DATA.storeCards;
+  const filtered = base.filter(s => s.name.toLowerCase().includes(q.toLowerCase()));
+  const sorted = [...filtered].sort((a,b) => sort === "worst" ? a.score - b.score : b.score - a.score);
+  return (
+    <>
+      <div className="stores-toolbar">
+        <div className="period">
+          <button>Day</button>
+          <button className="active">WTD</button>
+          <button>MTD</button>
+          <button>YTD</button>
+        </div>
+        <div className="seg-input">{I.cal(14)} 08 / 05 / 2025</div>
+        <div className="search">
+          {I.search(16)}
+          <input placeholder="Search store, city or region" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="pill-sel">All KPIs {I.caret(12)}</div>
+        <div className="tb-spacer" style={{ flex: 1 }} />
+        <div className="pill-sel" onClick={() => setSort(sort === "worst" ? "best" : "worst")}>
+          {I.sort(14)} {sort === "worst" ? "Worst to Best" : "Best to Worst"}
+        </div>
+        <button className="ibtn">{I.download(14)}</button>
+      </div>
+      <div className="store-grid">
+        {sorted.map(s => <StoreCard key={s.name} s={s} />)}
+      </div>
+      <div className="note">Showing {sorted.length} of {base.length} stores · Last sync 2 min ago</div>
+    </>
+  );
+}
+
+/* ===================== Date / filter helpers ===================== */
+var ROLLUP_KPIS = { sales: true, cash: true, loss: true };
+function _d2ymd(d) { var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0'); return y+'-'+m+'-'+day; }
+function _ymd2d(s) { var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function numDaysInRange(f,t) { return Math.max(1,Math.round((_ymd2d(t)-_ymd2d(f))/86400000)+1); }
+function fmtDateLbl(s) { var p=s.split('-'); return p[1]+'/'+p[2]+'/'+p[0]; }
+function getYestStr() { var d=new Date(); d.setDate(d.getDate()-1); return _d2ymd(d); }
+function getTodayStr() { return _d2ymd(new Date()); }
+function shiftDays(s,n) { var d=_ymd2d(s); d.setDate(d.getDate()+n); return _d2ymd(d); }
+function getWeekRng(s) {
+  var d=_ymd2d(s), dow=d.getDay();
+  var mon=new Date(d); mon.setDate(d.getDate()-((dow+6)%7));
+  var sun=new Date(mon); sun.setDate(mon.getDate()+6);
+  return {from:_d2ymd(mon), to:_d2ymd(sun)};
+}
+function getThisWeekRng() { return getWeekRng(getTodayStr()); }
+function getLastWeekRng() { var wr=getThisWeekRng(); return {from:shiftDays(wr.from,-7),to:shiftDays(wr.to,-7)}; }
+function getThisMonthRng() {
+  var d=new Date();
+  return {from:_d2ymd(new Date(d.getFullYear(),d.getMonth(),1)),to:_d2ymd(new Date(d.getFullYear(),d.getMonth()+1,0))};
+}
+function getLastMonthRng() {
+  var d=new Date();
+  return {from:_d2ymd(new Date(d.getFullYear(),d.getMonth()-1,1)),to:_d2ymd(new Date(d.getFullYear(),d.getMonth(),0))};
+}
+function datesForPreset(p) {
+  var t=getTodayStr(), y=getYestStr();
+  if(p==='today') return {from:t,to:t};
+  if(p==='yesterday') return {from:y,to:y};
+  if(p==='tdlw') { var s=shiftDays(t,-7); return {from:s,to:s}; }
+  if(p==='tdly') { var s=shiftDays(t,-365); return {from:s,to:s}; }
+  if(p==='this_week') return getThisWeekRng();
+  if(p==='last_week') return getLastWeekRng();
+  if(p==='this_month') return getThisMonthRng();
+  if(p==='last_month') return getLastMonthRng();
+  return null;
+}
+var FRANCHISE_LIST = [
+  {id:'bayside',  label:'Bayside Group LLC'},
+  {id:'pacific',  label:'Pacific Coast Franchise'},
+  {id:'mountain', label:'Mountain West Group'},
+  {id:'southwest',label:'Southwest Holdings'},
+  {id:'northeast',label:'Northeast Partners'},
+];
+var PRESET_OPTS = [
+  {key:'today',label:'Today'},
+  {key:'tdlw',label:'This Day Last Week'},
+  {key:'yesterday',label:'Yesterday'},
+  {key:'tdly',label:'This Day Last Year'},
+  {key:'this_month',label:'This Month'},
+  {key:'last_month',label:'Last Month'},
+  {key:'range',label:'Range'},
+  {key:'this_week',label:'This Week'},
+  {key:'last_week',label:'Last Week'},
+  {key:'custom',label:'Custom'},
+];
+function computeKpiDisplay(k, fromDate, toDate) {
+  var nd=numDaysInRange(fromDate,toDate);
+  var isRollup=!!ROLLUP_KPIS[k.id];
+  var cmap={indigo:'#2D3BE0',sage:'#3E7A59',amber:'#C9862A',rose:'#C0443A'};
+  var base=cmap[k.accent]||'#2D3BE0';
+  var dv, sl, sv, sc;
+  if (nd===1) {
+    dv=k.value; sl='vs LW'; sv=k.today.lw;
+    sc=(k.today.lw||'').charAt(0)==='+' ? '#3E7A59':'#C0443A';
+  } else if (nd===7) {
+    dv=k.wtd; sl='WTD vs LW'; sv=(k.wtd_d||k.today).lw;
+    sc=((k.wtd_d||k.today).lw||'').charAt(0)==='+' ? '#3E7A59':'#C0443A';
+  } else {
+    if (isRollup) {
+      var str=String(k.value), neg=str.indexOf('-')!==-1, dollar=str.indexOf('$')!==-1;
+      var raw=parseFloat(str.replace(/[^0-9.]/g,''))||0;
+      var sc2=neg ? -Math.abs(raw*nd) : raw*nd;
+      dv=dollar ? (sc2<0?'-$':'$')+Math.abs(Math.round(sc2)).toLocaleString() : Math.round(sc2).toLocaleString();
+    } else { dv=k.value; }
+    sl=nd+'d '+(isRollup?'Total':'Avg'); sv=''; sc=base;
+  }
+  return Object.assign({},k,{_displayVal:dv,_secLabel:sl,_secVal:sv,_secColor:sc});
+}
+
+/* ===================== Overview ===================== */
+function Overview({ onOpenKpi }) {
+  var yest = getYestStr();
+  var [preset, setPreset] = useStateM('yesterday');
+  var [pendPreset, setPendPreset] = useStateM('yesterday');
+  var [fromDate, setFromDate] = useStateM(yest);
+  var [toDate, setToDate] = useStateM(yest);
+  var [pendFrom, setPendFrom] = useStateM(yest);
+  var [pendTo, setPendTo] = useStateM(yest);
+  var [dropOpen, setDropOpen] = useStateM(false);
+  var [calOpen, setCalOpen] = useStateM(false);
+  var [franchise, setFranchise] = useStateM('bayside');
+
+  var kpis = window.DATA.kpis;
+  var dropRef = useRefM(null);
+  var calRef = useRefM(null);
+
+  useEffectM(function() {
+    if (!dropOpen) return;
+    function hdrop(e) { if (dropRef.current && !dropRef.current.contains(e.target)) setDropOpen(false); }
+    document.addEventListener('mousedown', hdrop);
+    return function() { document.removeEventListener('mousedown', hdrop); };
+  }, [dropOpen]);
+
+  useEffectM(function() {
+    if (!calOpen) return;
+    function hcal(e) { if (calRef.current && !calRef.current.contains(e.target)) setCalOpen(false); }
+    document.addEventListener('mousedown', hcal);
+    return function() { document.removeEventListener('mousedown', hcal); };
+  }, [calOpen]);
+
+  var presetLabel = (PRESET_OPTS.find(function(p){return p.key===preset;})||{label:'Custom'}).label;
+  var calLabel = fromDate === toDate
+    ? fmtDateLbl(fromDate)
+    : (function(){ var fp=fromDate.split('-'),tp=toDate.split('-'); return fp[1]+'/'+fp[2]+' – '+tp[1]+'/'+tp[2]+'/'+tp[0]; })();
+
+  function openDrop() { setPendPreset(preset); setDropOpen(true); setCalOpen(false); }
+
+  function applyDrop() {
+    if (pendPreset === 'custom' || pendPreset === 'range') {
+      setPreset(pendPreset); setDropOpen(false);
+      setPendFrom(fromDate); setPendTo(toDate); setCalOpen(true);
+    } else {
+      var dates = datesForPreset(pendPreset);
+      setPreset(pendPreset); setFromDate(dates.from); setToDate(dates.to); setDropOpen(false);
+    }
+  }
+
+  function clearDrop() { setPendPreset('yesterday'); }
+
+  function navigate(dir) {
+    var n = numDaysInRange(fromDate, toDate);
+    var f = shiftDays(fromDate, dir * n), t = shiftDays(toDate, dir * n);
+    setFromDate(f); setToDate(t); setPreset('custom');
+  }
+
+  function openCal() {
+    setPendFrom(fromDate); setPendTo(toDate);
+    setCalOpen(function(v){return !v;}); setDropOpen(false);
+  }
+
+  function applyCustom() {
+    var f = pendFrom, t = pendTo; if (f > t) { t = f; }
+    setFromDate(f); setToDate(t); setPreset('custom'); setCalOpen(false);
+  }
+
+  return (
+    <>
+      <div className="subhead">
+        <div className="pd-wrap" ref={dropRef}>
+          <button className="pd-btn" onClick={openDrop}>
+            <span>{presetLabel}</span>
+            {I.caret(12)}
+          </button>
+          {dropOpen && (
+            <div className="pd-dropdown">
+              <div className="pd-grid">
+                {PRESET_OPTS.map(function(p) {
+                  return (
+                    <label key={p.key} className="pd-opt">
+                      <input type="radio" name="pd-radio" checked={pendPreset===p.key}
+                        onChange={function(){setPendPreset(p.key);}} />
+                      {p.label}
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="pd-divider" />
+              <div className="pd-actions">
+                <button className="pd-clear" onClick={clearDrop}>Clear</button>
+                <button className="pd-apply" onClick={applyDrop}>Apply</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="dn-wrap">
+          <button className="dn-arrow" onClick={function(){navigate(-1);}}>&#8249;</button>
+          <div className="dn-center" ref={calRef}>
+            <div className="dn-display" onClick={openCal}>
+              {I.cal(14)} {calLabel}
+            </div>
+            {calOpen && (
+              <div className="cal-popover">
+                <div className="cal-pop-title">Select Date Range</div>
+                <div className="cal-field">
+                  <label>From</label>
+                  <input type="date" value={pendFrom} max={pendTo}
+                    onChange={function(e){setPendFrom(e.target.value);}} />
+                </div>
+                <div className="cal-field">
+                  <label>To</label>
+                  <input type="date" value={pendTo} min={pendFrom}
+                    onChange={function(e){setPendTo(e.target.value);}} />
+                </div>
+                {numDaysInRange(pendFrom,pendTo) > 1 &&
+                  <div className="cal-range-info">{numDaysInRange(pendFrom,pendTo)} days selected</div>
+                }
+                <div className="cal-pop-actions">
+                  <button className="cal-btn-cancel" onClick={function(){setCalOpen(false);}}>Cancel</button>
+                  <button className="cal-btn-apply" onClick={applyCustom}>Apply</button>
+                </div>
+              </div>
+            )}
+          </div>
+          <button className="dn-arrow" onClick={function(){navigate(1);}}>&#8250;</button>
+        </div>
+        <div style={{flex:1}} />
+        <div className="fr-drop-wrap">
+          <span className="fr-drop-lbl">Franchise</span>
+          <span className="fr-drop-val">{(FRANCHISE_LIST.find(function(f){return f.id===franchise;})||FRANCHISE_LIST[0]).label}</span>
+          {I.caret(12)}
+          <select className="fr-drop-native" value={franchise} onChange={function(e){setFranchise(e.target.value);}}>
+            {FRANCHISE_LIST.map(function(f){return <option key={f.id} value={f.id}>{f.label}</option>;})}
+          </select>
+        </div>
+        <button className="ibtn" title="Export">{I.download(14)}</button>
+      </div>
+      <div className="kpi-row">
+        {kpis.map(k => <KpiTile key={k.id} k={k} onOpen={() => onOpenKpi(k)} />)}
+        <AiTile />
+      </div>
+      <div className="section-grid">
+        <StorePerformance />
+        <NetSales />
+        <PayrollGrid />
+      </div>
+      <div className="modules">
+        <ModuleTable title="Labor Module" rows={window.DATA.modules.labor} />
+        <ModuleTable title="Inventory Module" rows={window.DATA.modules.inventory} />
+        <ModuleTable title="Cash &amp; Sales" rows={window.DATA.modules.cashSales} />
+      </div>
+      <div className="note">KPIs roll up from 62 stores · Last sync 2 min ago</div>
+    </>
+  );
+}
+
+const TWEAK_DEFAULS = { "accent": "indigo", "density": "comfortable" };
+
+function Tweaks({ tweaks, setTweaks, visible }) {
+  if (!visible) return null;
+  return (
+    <div className="tweaks">
+      <h5>Tweaks</h5>
+      <label>Accent
+        <select value={tweaks.accent} onChange={e => setTweaks({ ...tweaks, accent: e.target.value })}>
+          <option value="indigo">Indigo ink</option>
+          <option value="sage">Forest sage</option>
+          <option value="rose">Clay rose</option>
+          <option value="amber">Dusk amber</option>
+        </select>
+      </label>
+      <label>Density
+        <select value={tweaks.density} onChange={e => setTweaks({ ...tweaks, density: e.target.value })}>
+          <option value="comfortable">Comfortable</option>
+          <option value="compact">Compact</option>
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function App() {
+  const [view, setView] = useState(() => localStorage.getItem("aiod_view") || "overview");
+  const [kpi, setKpi] = useState(null);
+  const [tweaks, setTweaks] = useState(TWEAK_DEFAULS);
+  const [tweaksOn, setTweaksOn] = useState(false);
+
+  useEffect(() => { localStorage.setItem("aiod_view", view); }, [view]);
+
+  useEffect(() => {
+    const accentMap = { indigo: "#2D3BE0", sage: "#3E7A59", rose: "#C0443A", amber: "#C9862A" };
+    document.documentElement.style.setProperty("--indigo", accentMap[tweaks.accent]);
+    if (tweaks.density === "compact") {
+      document.body.style.fontSize = "13px";
+    } else {
+      document.body.style.fontSize = "";
+    }
+  }, [tweaks]);
+
+  return (
+    <div className="app">
+      <Rail view={view} setView={setView} />
+      <div className="main" data-screen-label={view === "overview" ? "01 Overview" : "02 Stores"}>
+        <Topbar view={view} />
+        {view === "overview" ? <Overview onOpenKpi={setKpi} /> : <StoresView />}
+      </div>
+      {/* KPI modal is now handled by openLaborModal — see kpi-modal-root */}
+      <Tweaks tweaks={tweaks} setTweaks={setTweaks} visible={tweaksOn} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+<!-- ============================================================
+     Calendar date-range picker
+     ============================================================ -->
+<style>
+.cal-popover{position:absolute;top:calc(100% + 6px);left:0;z-index:50;background:#fff;border:1px solid #d0d2da;border-radius:10px;padding:14px 16px;min-width:230px;box-shadow:0 6px 24px rgba(0,0,0,.14);}
+.cal-pop-title{font-size:11px;font-weight:700;color:#2d2f3a;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px;font-family:'Roboto',system-ui,sans-serif;}
+.cal-field{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;}
+.cal-field label{font-size:10px;font-weight:600;color:#9295a0;text-transform:uppercase;letter-spacing:.04em;font-family:'Roboto',system-ui,sans-serif;}
+.cal-field input[type=date]{font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid #c8cad0;color:#2d2f3a;width:100%;font-family:'Roboto',system-ui,sans-serif;outline:none;}
+.cal-field input[type=date]:focus{border-color:#2D3BE0;}
+.cal-range-info{font-size:10px;color:#9295a0;text-align:center;margin-bottom:8px;padding:5px 8px;background:#f5f6fa;border-radius:5px;font-family:'Roboto',system-ui,sans-serif;}
+.cal-pop-actions{display:flex;gap:8px;margin-top:4px;}
+.cal-btn-cancel,.cal-btn-apply{flex:1;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Roboto',system-ui,sans-serif;border:1px solid transparent;}
+.cal-btn-cancel{background:#f0f1f5;border-color:#e0e2e8;color:#6b6d7a;}
+.cal-btn-cancel:hover{background:#e4e6ee;}
+.cal-btn-apply{background:#2D3BE0;border-color:#2D3BE0;color:#fff;}
+.cal-btn-apply:hover{background:#2430c8;}
+/* franchise dropdown */
+.fr-drop-wrap{position:relative;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1.5px solid #5b52d4;border-radius:8px;background:#fff;font-family:'Roboto',system-ui,sans-serif;cursor:pointer;white-space:nowrap;}
+.fr-drop-wrap:hover{background:#f5f5fe;}
+.fr-drop-lbl{font-size:9px;font-weight:700;color:#5b52d4;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0;}
+.fr-drop-val{font-size:12px;font-weight:500;color:#2d2f3a;max-width:150px;overflow:hidden;text-overflow:ellipsis;}
+.fr-drop-native{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+/* rank bar in header row */
+.lm-rank-bar{display:flex;align-items:center;gap:5px;padding:0 14px;font-family:'Roboto',system-ui,sans-serif;border-left:1.5px solid #e8eaef;border-right:1.5px solid #e8eaef;flex-shrink:0;}
+.lm-rank-label{font-size:9px;font-weight:700;color:#9295a0;text-transform:uppercase;letter-spacing:.06em;}
+.lm-rank-num{font-size:20px;font-weight:700;color:#5b52d4;line-height:1;}
+.lm-rank-of{font-size:11px;color:#6b6d7a;}
+</style>
+
+<!-- ============================================================
+     KPI TREND MODAL  (labor_modal_v2 design)
+     ============================================================ -->
+<style>
+/* ── Overlay ── */
+#kpi-modal-root{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(17,27,20,.45);backdrop-filter:blur(6px);}
+#kpi-modal-root.open{display:flex;}
+
+/* ── Modal shell ── */
+.lm-modal{background:#fff;border-radius:12px;border:1px solid #e0e2e8;width:82vw;max-width:1440px;height:84vh;max-height:84vh;overflow:hidden;color:#2d2f3a;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+
+/* ── HEADER ── */
+.lm-mhdr{padding:10px 14px;border-bottom:1px solid #e8eaef;flex-shrink:0;}
+.lm-hrow1{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.lm-hrow1-left{display:flex;align-items:center;gap:8px;}
+.lm-hrow2{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #f0f1f5;}
+.lm-kpi-wrap{position:relative;}
+.lm-msel{display:flex;align-items:center;gap:5px;border:1px solid #d0d2da;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;color:#2d2f3a;background:#fff;cursor:pointer;white-space:nowrap;font-family:'Roboto',system-ui,sans-serif;}
+.lm-kdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.lm-kmenu{position:absolute;top:calc(100%+4px);left:0;background:#fff;border:1px solid #e0e2e8;border-radius:8px;z-index:300;min-width:180px;overflow:hidden;display:none;box-shadow:0 4px 16px rgba(0,0,0,.13);}
+.lm-kmenu.open{display:block;}
+.lm-kopt{padding:8px 12px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:'Roboto',system-ui,sans-serif;}
+.lm-kopt:hover{background:#f5f6fa;}
+.lm-kopt.active{background:#EEEDFE;color:#5b52d4;font-weight:600;}
+.lm-tabg{display:flex;border:1px solid #d0d2da;border-radius:8px;overflow:hidden;}
+.lm-tbtn{padding:5px 11px;font-size:12px;background:#fff;border:none;border-right:1px solid #d0d2da;color:#6b6d7a;cursor:pointer;font-weight:500;font-family:'Roboto',system-ui,sans-serif;}
+.lm-tbtn:last-child{border-right:none;}
+.lm-tbtn.active{background:#5b52d4;color:#fff;}
+.lm-hicons{display:flex;align-items:center;gap:4px;}
+.lm-vbtn{width:29px;height:29px;display:flex;align-items:center;justify-content:center;border:1px solid #d8dae0;border-radius:6px;background:#fff;color:#6b6d7a;cursor:pointer;}
+.lm-vbtn.active{color:#5b52d4;border-color:#5b52d4;background:#EEEDFE;}
+.lm-vbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.lm-cbtn{width:27px;height:27px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f0f1f5;border:none;color:#6b6d7a;cursor:pointer;margin-left:3px;}
+.lm-cbtn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;}
+.lm-sup-row{display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap;}
+.lm-skpi{display:flex;align-items:center;gap:6px;border:1px solid #e8eaef;border-radius:8px;padding:5px 10px;cursor:pointer;transition:all .15s;background:#fff;}
+.lm-skpi:hover{border-color:#5b52d4;background:#FAFBFF;}
+.lm-skpi.active-sup{border-color:#5b52d4;background:#EEEDFE;}
+.lm-skpi-icon{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.lm-skpi-lbl{font-size:9px;color:#9295a0;font-weight:600;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;font-family:'Roboto',system-ui,sans-serif;}
+.lm-skpi-val{font-size:12px;font-weight:600;color:#2d2f3a;font-family:'Roboto',system-ui,sans-serif;}
+.lm-skpi-chg{font-size:9px;font-weight:500;margin-left:4px;}
+.lm-org-toggle{display:flex;align-items:center;gap:6px;font-size:11px;color:#2d2f3a;white-space:nowrap;margin-left:auto;padding:4px 10px;border:1px solid #d0d2da;border-radius:8px;cursor:pointer;background:#fff;flex-shrink:0;font-family:'Roboto',system-ui,sans-serif;}
+.lm-org-toggle.on{border-color:#8B5CF6;background:#F5F3FF;color:#6D28D9;}
+.lm-sw{position:relative;width:32px;height:18px;}
+.lm-sw input{opacity:0;width:0;height:0;}
+.lm-ttrack{position:absolute;inset:0;background:#ccc;border-radius:999px;transition:background .2s;}
+.lm-sw input:checked+.lm-ttrack{background:#8B5CF6;}
+.lm-tthumb{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s;}
+.lm-sw input:checked~.lm-tthumb{left:17px;}
+
+/* ── BODY ── */
+.lm-mbody{display:flex;flex:1;overflow:hidden;min-height:0;}
+.lm-sidebar{width:168px;flex-shrink:0;border-right:1px solid #e8eaef;padding:11px;overflow-y:auto;}
+.lm-stitle{font-size:10px;color:#9295a0;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px;font-family:'Roboto',system-ui,sans-serif;}
+.lm-citem{padding:7px 9px;border-radius:8px;border:1px solid #e8eaef;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.lm-citem:hover{background:#f5f6fa;}
+.lm-citem.sel{border-color:#5b52d4;background:#EEEDFE;}
+.lm-clbl{font-size:11px;font-weight:600;color:#2d2f3a;font-family:'Roboto',system-ui,sans-serif;}
+.lm-csub{font-size:10px;color:#9295a0;margin-top:1px;font-family:'Roboto',system-ui,sans-serif;}
+.lm-cval{font-size:12px;font-weight:600;color:#a32d2d;font-family:'Roboto',system-ui,sans-serif;}
+.lm-svs-sb{width:168px;flex-shrink:0;border-right:1px solid #e8eaef;padding:11px;display:none;overflow-y:auto;}
+.lm-store-item{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:7px;margin-bottom:4px;border:1px solid transparent;cursor:pointer;}
+.lm-store-item.top{background:#5b52d4;}.lm-store-item.top .lm-sn{color:#fff;font-size:11px;font-weight:600;font-family:'Roboto',system-ui,sans-serif;}.lm-store-item.top .lm-sr{color:#fff;background:rgba(255,255,255,.25);width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;}
+.lm-store-item.oth{border-color:#e8eaef;}.lm-store-item.oth .lm-sn{color:#9295a0;font-size:11px;font-family:'Roboto',system-ui,sans-serif;}.lm-store-item.oth .lm-sr{color:#b0b2ba;font-size:11px;}
+.lm-store-item.top:hover{background:#4a42c3;}
+.lm-store-item.oth:hover{background:#f5f6fa;border-color:#5b52d4;}
+
+/* ── SCROLL OUTER ── */
+.lm-scroll-outer{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0;}
+
+/* ── MAIN PANE ── */
+#lm-histArea{flex:1;display:flex;flex-direction:column;min-height:0;}
+.lm-main-pane{padding:11px 14px;flex:1;min-height:0;display:flex;flex-direction:column;}
+.lm-ctrls{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;flex-wrap:wrap;flex-shrink:0;}
+.lm-rgrp{display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
+.lm-rbtn{padding:3px 10px;font-size:11px;border-radius:999px;border:1px solid #d0d2da;background:#fff;color:#6b6d7a;cursor:pointer;font-weight:500;font-family:'Roboto',system-ui,sans-serif;}
+.lm-rbtn.active{background:#5b52d4;color:#fff;border-color:#5b52d4;}
+.lm-rbtn.disabled{opacity:.38;cursor:not-allowed;pointer-events:none;}
+.lm-date-disp{display:inline-flex;align-items:center;gap:6px;margin-left:6px;}
+.lm-date-pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:6px;border:1px solid #d0d2da;background:#f5f6fa;color:#9295a0;font-size:11px;font-family:'Roboto',system-ui,sans-serif;white-space:nowrap;cursor:default;user-select:none;}
+.lm-date-inp{font-size:11px;padding:3px 7px;border-radius:6px;border:1px solid #c8cad0;height:26px;color:#2d2f3a;background:#fff;font-family:'Roboto',system-ui,sans-serif;outline:none;}
+.lm-wtd-tog{display:flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap;}
+/* compare checkbox buttons */
+.lm-cmp-chk{display:inline-flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;padding:3px 9px;border:1px solid #d0d2da;border-radius:6px;background:#fff;color:#6b6d7a;font-family:'Roboto',system-ui,sans-serif;white-space:nowrap;height:27px;user-select:none;}
+.lm-cmp-chk input[type=checkbox]{width:13px;height:13px;cursor:pointer;accent-color:#5b52d4;margin:0;}
+.lm-cmp-chk.on{border-color:#5b52d4;background:#EEEDFE;color:#5b52d4;}
+.lm-cbt{font-size:11px;font-weight:600;color:#2d2f3a;margin-bottom:4px;display:flex;align-items:center;gap:6px;font-family:'Roboto',system-ui,sans-serif;flex-shrink:0;}
+.lm-cbdot{width:8px;height:8px;border-radius:50%;}
+.lm-chwrap{position:relative;width:100%;flex:1;min-height:220px;}
+#lm-mainTableWrap{flex:1;min-height:0;overflow:auto;}
+.lm-lgrow{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:5px;font-size:11px;color:#6b6d7a;flex-wrap:wrap;font-family:'Roboto',system-ui,sans-serif;flex-shrink:0;}
+.lm-lgsq{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:3px;}
+.lm-lgline{display:inline-block;width:18px;height:0;border-top:2.5px dashed currentColor;margin-right:4px;vertical-align:middle;}
+.lm-lgsolid{display:inline-block;width:18px;height:0;border-top:2.5px solid currentColor;margin-right:4px;vertical-align:middle;}
+.lm-wtd-cards{display:flex;gap:8px;margin-bottom:10px;flex-shrink:0;}
+.lm-wcard{flex:1;border:1px solid #e8eaef;border-radius:8px;padding:8px;text-align:center;}
+.lm-wcard-lbl{font-size:9px;color:#9295a0;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;font-family:'Roboto',system-ui,sans-serif;}
+.lm-wcard-val{font-size:17px;font-weight:600;font-family:'Roboto',system-ui,sans-serif;}
+.lm-wcard-sub{font-size:10px;margin-top:2px;font-family:'Roboto',system-ui,sans-serif;}
+.lm-tbl{width:100%;border-collapse:collapse;font-size:11px;}
+.lm-tbl th{text-align:left;padding:5px 7px;font-weight:600;color:#6b6d7a;border-bottom:1px solid #e8eaef;background:#f8f9fc;font-size:10px;text-transform:uppercase;position:sticky;top:0;z-index:1;font-family:'Roboto',system-ui,sans-serif;}
+.lm-tbl td{padding:6px 7px;border-bottom:1px solid #f0f1f5;font-family:'Roboto',system-ui,sans-serif;}
+.lm-tbl tr:last-child td{border-bottom:none;}
+.lm-tbl tfoot td{font-weight:600;border-top:2px solid #e0e2e8;background:#f5f6fa;color:#2d2f3a;font-size:11px;}
+.lm-export-btn{border-left:1px solid #e0e2e8;margin-left:2px;}
+.lm-neg{color:#a32d2d;font-weight:500;}.lm-pos{color:#3B6D11;font-weight:500;}
+
+/* ── SUB PANE ── */
+.lm-sub-pane-wrap{flex-shrink:0;border-top:2px solid #f0f1f5;}
+.lm-sub-pane-header{padding:8px 14px;background:#f8f9fc;display:flex;align-items:center;gap:6px;border-bottom:1px solid #e8eaef;}
+.lm-sub-pane-header-lbl{font-size:10px;font-weight:600;color:#9295a0;text-transform:uppercase;letter-spacing:.05em;font-family:'Roboto',system-ui,sans-serif;}
+.lm-scroll-hint{font-size:10px;color:#b0b2ba;margin-left:auto;display:flex;align-items:center;gap:4px;font-family:'Roboto',system-ui,sans-serif;}
+.lm-scroll-hint svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;}
+.lm-sub-charts-row{display:flex;flex-shrink:0;}
+.lm-sub-chart-col{flex:1;padding:12px 14px;min-width:0;}
+.lm-sub-chart-col:not(:last-child){border-right:1px solid #f0f1f5;}
+.lm-sub-cbt{font-size:11px;font-weight:600;color:#2d2f3a;margin-bottom:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-family:'Roboto',system-ui,sans-serif;}
+.lm-sub-chwrap{position:relative;width:100%;height:260px;}
+
+/* SvS */
+.lm-svs-pane{padding:11px 14px;flex:1;display:flex;flex-direction:column;min-height:0;}
+
+/* search */
+.lm-search-row{display:flex;gap:4px;margin-bottom:8px;align-items:center;}
+.lm-search-box{flex:1;position:relative;}
+.lm-search-box svg{position:absolute;left:6px;top:50%;transform:translateY(-50%);pointer-events:none;}
+.lm-search-box input{width:100%;font-size:11px;padding:3px 7px 3px 22px;border:1px solid #d0d2da;border-radius:6px;height:26px;outline:none;box-sizing:border-box;font-family:'Roboto',system-ui,sans-serif;}
+.lm-sort-btn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid #5b52d4;border-radius:6px;background:#EEEDFE;cursor:pointer;flex-shrink:0;padding:0;}
+/* rank badge */
+.lm-rank-badge{display:flex;align-items:center;gap:4px;padding:4px 10px;background:#f5f6fa;border:1px solid #e0e2e8;border-radius:8px;font-size:11px;color:#6b6d7a;white-space:nowrap;font-family:'Roboto',system-ui,sans-serif;}
+.lm-rank-badge strong{color:#2d2f3a;font-weight:700;}
+/* chain toggle */
+.lm-chain-toggle{display:flex;align-items:center;gap:6px;font-size:11px;color:#2d2f3a;white-space:nowrap;padding:4px 10px;border:1px solid #d0d2da;border-radius:8px;cursor:pointer;background:#fff;flex-shrink:0;font-family:'Roboto',system-ui,sans-serif;}
+.lm-chain-toggle.on{border-color:#D97706;background:#FFFBEB;color:#92400E;}
+.lm-csw{position:relative;width:32px;height:18px;}
+.lm-csw input{opacity:0;width:0;height:0;}
+.lm-ctrack{position:absolute;inset:0;background:#ccc;border-radius:999px;transition:background .2s;}
+.lm-csw input:checked+.lm-ctrack{background:#D97706;}
+.lm-cthumb{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s;}
+.lm-csw input:checked~.lm-cthumb{left:17px;}
+/* supporting kpi sub items in dropdown */
+.lm-kopt-sub{color:#6b6d7a;background:transparent;}
+.lm-kopt-sub:hover{background:#f5f6fa;}
+.lm-kopt-sub.active{background:#EEEDFE;color:#5b52d4;font-weight:600;}
+</style>
+
+<script>
+(function(){
+// ── DATE HELPERS ──────────────────────────────────────────────────────────────
+function currentMonday(){var d=new Date();d.setHours(0,0,0,0);var day=d.getDay();d.setDate(d.getDate()+(day===0?-6:1-day));return d;}
+function addDays(d,n){var r=new Date(d);r.setDate(r.getDate()+n);return r;}
+function addWeeks(d,n){return addDays(d,n*7);}
+function mmdd(d){return(d.getMonth()+1).toString().padStart(2,'0')+'/'+(d.getDate()).toString().padStart(2,'0');}
+function getDayLabels(){return['4a','8a','12p','4p','8p','12a'];}
+function getWeekLabels(){var m=currentMonday();return Array.from({length:7},function(_,i){return mmdd(addDays(m,i));});}
+function getMonthLabels(){var now=new Date();var d=new Date(now.getFullYear(),now.getMonth(),1);var day=d.getDay();d.setDate(d.getDate()+(day===0?1:day===1?0:8-day));return Array.from({length:4},function(){var r=mmdd(new Date(d));d.setDate(d.getDate()+7);return r;});}
+function getQuarterLabels(){var m=currentMonday();return Array.from({length:13},function(_,i){return mmdd(addWeeks(m,-12+i));});}
+function getLabels(range,sd,ed){
+  if(range==='Day')return getDayLabels();
+  if(range==='Week')return getWeekLabels();
+  if(range==='Month')return getMonthLabels();
+  if(range==='Quarter')return getQuarterLabels();
+  if(range==='Custom'&&sd&&ed){
+    var s=new Date(sd),e=new Date(ed);var diff=Math.round((e-s)/86400000);
+    if(diff<=15)return Array.from({length:Math.min(diff+1,16)},function(_,i){return mmdd(addDays(s,i));});
+    var dd=new Date(s);var wd=dd.getDay();dd.setDate(dd.getDate()+(wd===0?1:wd===1?0:8-wd));
+    var labels=[];while(dd<=e&&labels.length<16){labels.push(mmdd(new Date(dd)));dd.setDate(dd.getDate()+7);}
+    return labels.length?labels:[mmdd(s)];
+  }
+  return getWeekLabels();
+}
+function orgAvg(data){return data.map(function(v){return+(v*1.04+2).toFixed(1);});}
+
+// ── KPI CONFIG ────────────────────────────────────────────────────────────────
+var KPI_CFG={
+  sales:{label:'Total Net Sales',color:'#5b52d4',unit:'$',isCur:true,
+    day:[3200,3800,4500,5200,4100,3600],week:[28400,26000,30000,32000,18000,38000,42000],month:[110000,125000,98000,140000],quarter:[100000,115000,92000,128000,108000,132000,95000,120000,105000,118000,88000,125000,108000],
+    supporting:[
+      {key:'txns',label:'Transactions',icon:'🧾',iconBg:'#EEEDFE',iconColor:'#5b52d4',value:'1,240',change:'+1.8%',up:true,unit:'',isCur:false,
+       day:[150,120,200,250,180,140],week:[1240,1100,1300,1450,800,1600,1900],month:[5200,5800,4600,6200],quarter:[4800,5400,4200,5900,5100,6100,4400,5600,4900,5500,4100,5800,5200]},
+      {key:'fct_sales',label:'Fct. Sales',icon:'📊',iconBg:'#E1F5EE',iconColor:'#1D9E75',value:'$4,000',change:'+0.4%',up:true,unit:'$',isCur:true,
+       day:[2900,3500,4100,4800,3800,3300],week:[26000,24000,28000,30000,16000,35000,39000],month:[104000,118000,92000,132000],quarter:[95000,109000,87000,121000,103000,126000,90000,114000,100000,112000,84000,119000,103000]}
+    ]},
+  cash:{label:'Cash +/-',color:'#E2784A',unit:'$',isCur:true,
+    day:[-10,5,-30,15,8,-5],week:[-120,80,-45,200,-30,150,90],month:[300,-150,450,-200],quarter:[200,350,-100,420,-80,300,150,-200,380,100,-50,250,180],
+    supporting:[
+      {key:'refunds',label:'Refunds',icon:'↩️',iconBg:'#FAECE7',iconColor:'#E2784A',value:'$82',change:'-3.2%',up:true,unit:'$',isCur:true,
+       day:[5,3,15,8,4,2],week:[60,40,22,100,15,75,45],month:[150,75,225,100],quarter:[100,175,50,210,40,150,75,100,190,50,25,125,90]},
+      {key:'voids',label:'Voids',icon:'⚡',iconBg:'#E6F1FB',iconColor:'#185FA5',value:'$45',change:'-1.1%',up:true,unit:'$',isCur:true,
+       day:[3,2,8,5,3,2],week:[35,28,18,55,12,42,30],month:[80,55,110,65],quarter:[70,95,40,120,55,85,45,70,90,45,30,80,60]}
+    ]},
+  labor:{label:'Labor %',color:'#5b52d4',unit:'%',isCur:false,
+    day:[22,19,25,28,24,21],week:[27,17,21,25,11,35,44],month:[23,27,19,32],quarter:[22,25,19,28,24,30,21,27,23,26,18,29,25],
+    supporting:[
+      {key:'labor_d',label:'Labor $',icon:'💰',iconBg:'#EEEDFE',iconColor:'#5b52d4',value:'$4,210',change:'+2.1%',up:false,unit:'$',isCur:true,
+       day:[1300,1500,1800,2100,1700,1450],week:[4210,3900,4100,4400,2800,5200,6100],month:[18000,21000,17500,24000],quarter:[17000,19000,16000,21000,18500,22000,15500,20000,17000,19500,14000,21500,18000]},
+      {key:'splh',label:'SPLH',icon:'📈',iconBg:'#E1F5EE',iconColor:'#1D9E75',value:'$62.50',change:'-1.4%',up:true,unit:'$',isCur:true,
+       day:[60,65,58,72,68,63],week:[62,58,65,70,42,78,85],month:[250,280,230,310],quarter:[240,270,220,300,255,290,210,265,245,275,205,285,255]}
+    ]},
+  loss:{label:'Time Loss',color:'#a32d2d',unit:'$',isCur:true,
+    day:[5,2,8,11,6,4],week:[21,14,30,8,19,25,12],month:[80,110,70,130],quarter:[70,90,60,120,80,110,50,100,70,90,60,120,80],
+    supporting:[
+      {key:'waste',label:'Waste $',icon:'🗑️',iconBg:'#FCEBEB',iconColor:'#a32d2d',value:'$120',change:'-0.8%',up:true,unit:'$',isCur:true,
+       day:[10,5,15,20,12,8],week:[42,28,60,18,36,50,24],month:[160,220,140,260],quarter:[140,180,120,240,160,220,100,200,140,180,120,240,160]},
+      {key:'ot_hrs',label:'OT Hours',icon:'⏰',iconBg:'#FAEEDA',iconColor:'#BA7517',value:'6.5h',change:'+4.1%',up:false,unit:'h',isCur:false,
+       day:[0.5,0,1,1.5,1,0.5],week:[3,2,4,1,3,4,2],month:[10,14,8,16],quarter:[9,12,7,15,10,14,6,13,9,12,7,15,10]}
+    ]},
+  food:{label:'Food Cost %',color:'#639922',unit:'%',isCur:false,
+    day:[30,29,33,35,31,29],week:[31,29,34,28,32,35,30],month:[30,33,28,35],quarter:[29,31,27,34,30,33,26,32,29,31,27,34,30],
+    supporting:[
+      {key:'waste_f',label:'Waste $',icon:'🗑️',iconBg:'#EAF3DE',iconColor:'#639922',value:'$142',change:'-1.5%',up:true,unit:'$',isCur:true,
+       day:[50,40,80,100,60,45],week:[142,130,155,120,145,160,138],month:[580,640,520,700],quarter:[540,610,490,680,570,660,470,640,555,625,455,665,570]},
+      {key:'food_sales',label:'Food Sales',icon:'🛒',iconBg:'#E1F5EE',iconColor:'#1D9E75',value:'$18,600',change:'+3.2%',up:true,unit:'$',isCur:true,
+       day:[4000,3000,7000,9000,6000,5000],week:[18600,17000,20000,21000,12000,24000,28000],month:[72000,82000,65000,90000],quarter:[65000,75000,60000,84000,70000,82000,58000,78000,68000,76000,56000,82000,70000]}
+    ]}
+};
+
+var LM_STORES=[{name:'Rancho #3096',rank:1},{name:'Downtown #2104',rank:2},{name:'Westside #1882',rank:3},{name:'Northgate #4411',rank:4},{name:'Lakeside #3340',rank:5},{name:'Southbay #1122',rank:6},{name:'Uptown #2278',rank:7},{name:'Valley #3319',rank:8}];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+var lmCurKPI='labor',lmRange='Week',lmModalMode='weekly',lmWtd=false,lmOrg=false,lmChain=false,lmGranularity='week',lmTab='hist',lmView='bar',lmActiveSup=null,lmMenuOpen=false;
+var lmSupMode=false,lmSupKpiKey=null;
+var lmSvsSort='asc',lmSvsSearch='',lmSelectedStores=new Set([0,1,2,3,4]);
+var lmHiddenSeries=new Set();
+var lmCharts={main:null,svs:null,sup:{}};
+var LM_STORE_RANK={sales:3,cash:12,labor:5,loss:8,food:7},LM_TOTAL_STORES=25;
+
+function lmGetActiveCfg(){
+  if(lmSupMode&&lmSupKpiKey){
+    var mainCfg=KPI_CFG[lmCurKPI];
+    var sup=mainCfg.supporting.find(function(s){return s.key===lmSupKpiKey;});
+    if(sup)return Object.assign({},sup,{color:sup.iconColor});
+  }
+  return KPI_CFG[lmCurKPI];
+}
+function lmBuildKpiMenu(){
+  var menu=document.getElementById('lm-kpiMenu');if(!menu)return;
+  var html='';
+  Object.keys(KPI_CFG).forEach(function(key){
+    var cfg=KPI_CFG[key];
+    var isActive=!lmSupMode&&lmCurKPI===key;
+    html+='<div class="lm-kopt'+(isActive?' active':'')+'" onclick="lmSelectKPI(\''+key+'\')" data-kpi="'+key+'">'
+      +'<span class="lm-kdot" style="background:'+cfg.color+'"></span>'+cfg.label+'</div>';
+    if(cfg.supporting&&cfg.supporting.length>0){
+      cfg.supporting.forEach(function(s){
+        var isSupActive=lmSupMode&&lmCurKPI===key&&lmSupKpiKey===s.key;
+        html+='<div class="lm-kopt lm-kopt-sub'+(isSupActive?' active':'')+'" onclick="lmSelectSupKPI(\''+key+'\',\''+s.key+'\')" data-kpi="'+key+'" data-sup-key="'+s.key+'" style="padding-left:26px;">'+s.label+'</div>';
+      });
+    }
+  });
+  menu.innerHTML=html;
+}
+function lmFmtVal(v,cfg){if(cfg.isCur){var a=Math.abs(v);return(v<0?'-$':'$')+a.toLocaleString();}return v+cfg.unit;}
+function lmLwOf(a){return a.map(function(v){return+(v*1.09).toFixed(1);});}
+function lmLyOf(a){return a.map(function(v){return+(v*1.16).toFixed(1);});}
+function lmAvg(a){return+(a.reduce(function(s,v){return s+v;},0)/a.length).toFixed(1);}
+function lmDestroyChart(k){if(lmCharts[k]){lmCharts[k].destroy();lmCharts[k]=null;}}
+
+function lmGetRangeData(cfg,range,sd,ed){
+  if(lmGranularity==='day'&&range!=='Day'){
+    if(range==='Week'){
+      var wl=getWeekLabels();
+      return{labels:wl,data:Array.from({length:7},function(_,i){return cfg.week[i%cfg.week.length];})};
+    }
+    if(range==='Month'){
+      var now2=new Date();var d1=new Date(now2.getFullYear(),now2.getMonth(),1);
+      var lastDay=new Date(now2.getFullYear(),now2.getMonth()+1,0).getDate();
+      var ml=Array.from({length:lastDay},function(_,i){return mmdd(addDays(d1,i));});
+      var md=Array.from({length:lastDay},function(_,i){return cfg.week[i%cfg.week.length];});
+      return{labels:ml,data:md};
+    }
+    if(range==='Quarter'){
+      var qStart=addWeeks(currentMonday(),-12);
+      var qEnd=addDays(currentMonday(),6);
+      var qlD=[],qd=new Date(qStart);
+      while(qd<=qEnd&&qlD.length<92){qlD.push(mmdd(new Date(qd)));qd.setDate(qd.getDate()+1);}
+      return{labels:qlD,data:Array.from({length:qlD.length},function(_,i){return cfg.week[i%cfg.week.length];})};
+    }
+    if(range==='Custom'&&sd&&ed){
+      var cs=new Date(sd),ce=new Date(ed);
+      var cdays=Math.round((ce-cs)/86400000)+1;
+      var cl=Array.from({length:Math.min(cdays,90)},function(_,i){return mmdd(addDays(new Date(sd),i));});
+      return{labels:cl,data:Array.from({length:cl.length},function(_,i){return cfg.week[i%cfg.week.length];})};
+    }
+  }
+  var labels=getLabels(range,sd,ed);
+  var map={Day:'day',Week:'week',Month:'month',Quarter:'quarter'};
+  var base=cfg[map[range]||'week']||cfg.week;
+  return{labels:labels,data:Array.from({length:labels.length},function(_,i){return base[i%base.length];})};
+}
+
+function lmBaseOpts(cfg,labelCount){
+  var many=labelCount&&labelCount>14;
+  return{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:function(c){return' '+c.dataset.label+': '+lmFmtVal(c.parsed.y,cfg);}}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:many?8:10,family:'Roboto,system-ui,sans-serif'},color:'#4a4d58',autoSkip:!many,maxRotation:many?45:0,minRotation:many?45:0,maxTicksLimit:many?labelCount:16}},
+      y:{ticks:{font:{size:10,family:'Roboto,system-ui,sans-serif'},color:'#4a4d58',callback:function(v){return lmFmtVal(v,cfg);}},grid:{color:'rgba(0,0,0,.06)'}}}};
+}
+
+function lmOrgDs(data,lbl){
+  return{type:'line',label:lbl||'Org Avg',data:orgAvg(data),borderColor:'#8B5CF6',backgroundColor:'transparent',borderWidth:2,borderDash:[],pointRadius:3,pointBackgroundColor:'#8B5CF6',tension:0.35,fill:false,order:0,hidden:lmHiddenSeries.has('org')};
+}
+function lmChainDs(data,lbl){
+  return{type:'line',label:lbl||'Chain Avg',data:data.map(function(v){return+(v*0.97-1).toFixed(1);}),borderColor:'#D97706',backgroundColor:'transparent',borderWidth:2,borderDash:[3,3],pointRadius:3,pointBackgroundColor:'#D97706',tension:0.35,fill:false,order:0,hidden:lmHiddenSeries.has('chain')};
+}
+
+function lmGetLegendItems(cfg,showLW,isWTD3bar){
+  if(isWTD3bar){
+    var it=[{key:'cur_wtd',label:'Current WTD',color:'#7F77DD',style:'sq'},{key:'lw_wtd',label:'LW WTD',color:'#E2784A',style:'sq'},{key:'ly_wtd',label:'LY WTD',color:'#639922',style:'sq'}];
+    if(lmOrg)it.push({key:'org',label:'Org Avg',color:'#8B5CF6',style:'solid'});
+    if(lmChain)it.push({key:'chain',label:'Chain Avg',color:'#D97706',style:'dash'});
+    return it;
+  }
+  var it2=[{key:'current',label:cfg.label,color:cfg.color,style:'sq'}];
+  if(showLW)it2.push({key:'lw',label:'Last Week',color:'#E2784A',style:'dash'});
+  it2.push({key:'ly',label:'Last Year',color:'#639922',style:'dash'});
+  if(lmOrg)it2.push({key:'org',label:'Org Avg',color:'#8B5CF6',style:'solid'});
+  if(lmChain)it2.push({key:'chain',label:'Chain Avg',color:'#D97706',style:'dash'});
+  return it2;
+}
+
+function lmBuildLegend(items){
+  return items.map(function(item){
+    var off=lmHiddenSeries.has(item.key);
+    var icon='';
+    if(item.style==='sq')icon='<span class="lm-lgsq" style="background:'+(off?'#ccc':item.color)+'"></span>';
+    else if(item.style==='dash')icon='<span class="lm-lgline" style="color:'+(off?'#ccc':item.color)+'"></span>';
+    else icon='<span class="lm-lgsolid" style="color:'+(off?'#ccc':item.color)+'"></span>';
+    var chk='<input type="checkbox" '+(off?'':'checked')+' onchange="lmToggleSeries(\''+item.key+'\')" onclick="event.stopPropagation()" style="cursor:pointer;accent-color:'+item.color+';width:11px;height:11px;margin:0 3px 0 0;vertical-align:middle;">';
+    return'<label style="cursor:pointer;opacity:'+(off?0.45:1)+';user-select:none;transition:opacity .15s;display:inline-flex;align-items:center;gap:1px;">'+chk+icon+item.label+'</label>';
+  }).join('');
+}
+
+window.lmToggleSeries=function(key){
+  if(lmHiddenSeries.has(key))lmHiddenSeries.delete(key);else lmHiddenSeries.add(key);
+  if(lmTab==='svs')lmBuildSvS();else lmBuildMain();
+};
+
+// ── COMPARISON STATS ─────────────────────────────────────────────────────────
+function lmBuildCompStats(){
+  var el=document.getElementById('lm-compStats');if(!el)return;
+  var cfg=KPI_CFG[lmCurKPI];
+  function avg(a){return(!a||!a.length)?0:+(a.reduce(function(s,v){return s+v;},0)/a.length).toFixed(1);}
+  function pct(cur,ref){if(!ref)return'—';var v=(cur-ref)/Math.abs(ref)*100;return(v>0?'+':'')+v.toFixed(1)+'%';}
+  function vcolor(s){var n=parseFloat(s);return isNaN(n)?'#6b6d7a':n>0?'#3E7A59':'#a32d2d';}
+  var dCur=avg(cfg.day),dLw=avg(lmLwOf(cfg.day||[])),dLy=avg(lmLyOf(cfg.day||[]));
+  var wCur=avg(cfg.week),wLw=avg(lmLwOf(cfg.week||[])),wLy=avg(lmLyOf(cfg.week||[]));
+  var mCur=avg(cfg.month||[]),mLm=avg(lmLwOf(cfg.month||[])),mLy=avg(lmLyOf(cfg.month||[]));
+  var items;
+  if(lmRange==='Day'){
+    items=[
+      {lbl:'TODAY VS LW',sub:'Same Day',val:pct(dCur,dLw)},
+      {lbl:'TODAY VS LY',sub:'Same Day',val:pct(dCur,dLy)}
+    ];
+  }else if(lmRange==='Week'){
+    items=[
+      {lbl:'WTD VS LW',sub:'Week to Date',val:pct(wCur,wLw)},
+      {lbl:'WTD VS LY',sub:'Week to Date',val:pct(wCur,wLy)},
+      {lbl:'CUR VS LW',sub:'Same Day',val:pct(dCur,dLw)},
+      {lbl:'CUR VS LY',sub:'Same Day',val:pct(dCur,dLy)}
+    ];
+  }else if(lmRange==='Month'){
+    items=[
+      {lbl:'MTD VS LM',sub:'Month to Date',val:pct(mCur,mLm)},
+      {lbl:'MTD VS LY',sub:'Month to Date',val:pct(mCur,mLy)},
+      {lbl:'CUR VS LM',sub:'Same Day',val:pct(dCur,dLw)},
+      {lbl:'CUR VS LY',sub:'Same Day',val:pct(dCur,dLy)}
+    ];
+  }else{
+    items=[
+      {lbl:'RANGE VS LW',sub:'Selected Range',val:pct(wCur,wLw)},
+      {lbl:'RANGE VS LY',sub:'Selected Range',val:pct(wCur,wLy)}
+    ];
+  }
+  el.innerHTML=items.map(function(it,i){
+    var col=vcolor(it.val);
+    return'<div class="lm-citem'+(i===0?' sel':'')+'" onclick="lmSelComp(this)">'
+      +'<div><div class="lm-clbl">'+it.lbl+'</div><div class="lm-csub">'+it.sub+'</div></div>'
+      +'<div class="lm-cval" style="color:'+col+'">'+it.val+'</div>'
+      +'</div>';
+  }).join('');
+}
+
+// ── MAIN CHART ────────────────────────────────────────────────────────────────
+function lmBuildMain(){
+  lmDestroyChart('main');
+  var isTable=lmView==='table';
+  var cw=document.getElementById('lm-mainChartWrap'),tw=document.getElementById('lm-mainTableWrap');
+  if(!cw)return;
+  cw.style.display=isTable?'none':'';
+  tw.style.display=isTable?'':'none';
+  var cb=document.getElementById('lm-wtdCardBlock');cb.style.display='none';cb.innerHTML='';
+  if(lmRange==='Day')lmBuildDailyMain();
+  else if(lmWtd)lmBuildWTDMain();else lmBuildNormalMain();
+  lmBuildSubCharts();
+  lmBuildCompStats();
+}
+
+function lmBuildNormalMain(){
+  var cfg=lmGetActiveCfg();
+  var sd=document.getElementById('lm-sd')?document.getElementById('lm-sd').value:'';
+  var ed=document.getElementById('lm-ed')?document.getElementById('lm-ed').value:'';
+  var rd=lmGetRangeData(cfg,lmRange,sd,ed);
+  var labels=rd.labels,data=rd.data;
+  var lw=lmLwOf(data),ly=lmLyOf(data);
+  var isLine=lmView==='line';
+  var showLW=lmRange!=='Month';
+  var datasets=[{type:isLine?'line':'bar',label:cfg.label,data:data,backgroundColor:cfg.color+'BB',borderColor:cfg.color,borderWidth:isLine?2:0,borderRadius:4,pointRadius:isLine?3:0,pointBackgroundColor:cfg.color,tension:0.35,fill:false,order:2,hidden:lmHiddenSeries.has('current')}];
+  if(showLW)datasets.push({type:'line',label:'Last Week',data:lw,borderColor:'#E2784A',backgroundColor:'transparent',borderWidth:2,borderDash:[5,3],pointRadius:3,pointBackgroundColor:'#E2784A',tension:0.35,fill:false,order:1,hidden:lmHiddenSeries.has('lw')});
+  datasets.push({type:'line',label:'Last Year',data:ly,borderColor:'#639922',backgroundColor:'transparent',borderWidth:2,borderDash:[5,3],pointRadius:3,pointBackgroundColor:'#639922',tension:0.35,fill:false,order:1,hidden:lmHiddenSeries.has('ly')});
+  if(lmOrg)datasets.push(lmOrgDs(data));
+  if(lmChain)datasets.push(lmChainDs(data));
+  var ctx=document.getElementById('lm-mainC');if(!ctx)return;
+  lmCharts.main=new Chart(ctx,{type:isLine?'line':'bar',data:{labels:labels,datasets:datasets},options:lmBaseOpts(cfg,labels.length)});
+  document.getElementById('lm-mainLgd').innerHTML=lmBuildLegend(lmGetLegendItems(cfg,showLW,false));
+  var thead=document.getElementById('lm-mainTHead'),tbody=document.getElementById('lm-mainTBody');
+  var chainData=lmChain?data.map(function(v){return+(v*0.97-1).toFixed(1);}):null;
+  thead.innerHTML='<th>Period</th><th>Current</th>'+(showLW?'<th>LW</th>':'')+'<th>LY</th>'+(lmOrg?'<th>Org Avg</th>':'')+(lmChain?'<th>Chain</th>':'');
+  var org=lmOrg?orgAvg(data):null;
+  tbody.innerHTML=labels.map(function(l,i){return'<tr><td>'+l+'</td><td>'+lmFmtVal(data[i],cfg)+'</td>'+(showLW?'<td>'+lmFmtVal(lw[i],cfg)+'</td>':'')+'<td>'+lmFmtVal(ly[i],cfg)+'</td>'+(org?'<td style="color:#8B5CF6;font-weight:500">'+lmFmtVal(org[i],cfg)+'</td>':'')+(chainData?'<td style="color:#D97706;font-weight:500">'+lmFmtVal(chainData[i],cfg)+'</td>':'')+'</tr>';}).join('');
+  var tfoot=document.getElementById('lm-mainTFoot');
+  if(tfoot){
+    var isAvg=!cfg.isCur;
+    var footLabel=isAvg?'Average':'Total';
+    var sumFn=function(a){return a.reduce(function(s,v){return s+v;},0);};
+    var footVal=isAvg?lmFmtVal(lmAvg(data),cfg):lmFmtVal(+sumFn(data).toFixed(1),cfg);
+    var footLw=isAvg?lmFmtVal(lmAvg(lw),cfg):lmFmtVal(+sumFn(lw).toFixed(1),cfg);
+    var footLy=isAvg?lmFmtVal(lmAvg(ly),cfg):lmFmtVal(+sumFn(ly).toFixed(1),cfg);
+    tfoot.innerHTML='<tr><td>'+footLabel+'</td><td>'+footVal+'</td>'+(showLW?'<td>'+footLw+'</td>':'')+'<td>'+footLy+'</td>'+(org?'<td style="color:#8B5CF6">'+lmFmtVal(lmAvg(org),cfg)+'</td>':'')+(chainData?'<td style="color:#D97706">'+lmFmtVal(lmAvg(chainData),cfg)+'</td>':'')+'</tr>';
+  }
+}
+
+function lmBuildDailyMain(){
+  var cfg=lmGetActiveCfg();
+  var cur=lmAvg(cfg.day),lw=lmAvg(lmLwOf(cfg.day)),ly=lmAvg(lmLyOf(cfg.day));
+  var yest=addDays(new Date(),-1),lwDay=addDays(yest,-7),lyDay=addDays(yest,-364);
+  var barLabels=['Today\n'+mmdd(yest),'Last Week\n'+mmdd(lwDay),'Last Year\n'+mmdd(lyDay)];
+  var barKeys=['cur_day','lw_day','ly_day'];
+  var barVals=[cur,lw,ly];
+  var barCols=[cfg.color+'BB','#E2784A99','#63992299'];
+  var isLine=lmView==='line';
+  var datasets=[{
+    type:isLine?'line':'bar',
+    data:barVals.map(function(v,i){return lmHiddenSeries.has(barKeys[i])?null:v;}),
+    backgroundColor:isLine?'transparent':barCols.map(function(c,i){return lmHiddenSeries.has(barKeys[i])?'rgba(200,200,200,0.4)':c;}),
+    borderColor:isLine?cfg.color:'transparent',
+    borderWidth:isLine?2:0,borderRadius:isLine?0:6,
+    pointRadius:isLine?5:0,pointBackgroundColor:isLine?cfg.color:'transparent',
+    tension:0.1,fill:false,
+    label:'Daily',categoryPercentage:0.55,barPercentage:0.75
+  }];
+  if(lmOrg){var ov=+(cur*1.04+2).toFixed(1);datasets.push({type:'line',label:'Org Avg',data:[ov,ov,ov],borderColor:'#8B5CF6',backgroundColor:'transparent',borderWidth:2,pointRadius:5,pointBackgroundColor:'#8B5CF6',fill:false,order:0,hidden:lmHiddenSeries.has('org')});}
+  if(lmChain){var cv=+(cur*0.97-1).toFixed(1);datasets.push({type:'line',label:'Chain Avg',data:[cv,cv,cv],borderColor:'#D97706',backgroundColor:'transparent',borderWidth:2,borderDash:[3,3],pointRadius:5,pointBackgroundColor:'#D97706',fill:false,order:0,hidden:lmHiddenSeries.has('chain')});}
+  var ctx=document.getElementById('lm-mainC');if(!ctx)return;
+  lmCharts.main=new Chart(ctx,{type:'bar',data:{labels:barLabels,datasets:datasets},options:lmBaseOpts(cfg)});
+  var lgItems=[{key:'cur_day',label:'Current',color:cfg.color,style:isLine?'solid':'sq'},{key:'lw_day',label:'Last Week',color:'#E2784A',style:'sq'},{key:'ly_day',label:'Last Year',color:'#639922',style:'sq'}];
+  if(lmOrg)lgItems.push({key:'org',label:'Org Avg',color:'#8B5CF6',style:'solid'});
+  if(lmChain)lgItems.push({key:'chain',label:'Chain Avg',color:'#D97706',style:'dash'});
+  document.getElementById('lm-mainLgd').innerHTML=lmBuildLegend(lgItems);
+  var thead=document.getElementById('lm-mainTHead'),tbody=document.getElementById('lm-mainTBody'),tfoot=document.getElementById('lm-mainTFoot');
+  thead.innerHTML='<th>Period</th><th>Value</th>'+(lmOrg?'<th>Org Avg</th>':'')+(lmChain?'<th>Chain</th>':'');
+  var orgV=lmOrg?+(cur*1.04+2).toFixed(1):null,chainV=lmChain?+(cur*0.97-1).toFixed(1):null;
+  tbody.innerHTML=[{lbl:'Current ('+mmdd(yest)+')',val:cur},{lbl:'Last Week ('+mmdd(lwDay)+')',val:lw},{lbl:'Last Year ('+mmdd(lyDay)+')',val:ly}].map(function(r){
+    return'<tr><td>'+r.lbl+'</td><td>'+lmFmtVal(r.val,cfg)+'</td>'+(orgV?'<td style="color:#8B5CF6;font-weight:500">'+lmFmtVal(orgV,cfg)+'</td>':'')+(chainV?'<td style="color:#D97706;font-weight:500">'+lmFmtVal(chainV,cfg)+'</td>':'')+'</tr>';
+  }).join('');
+  if(tfoot)tfoot.innerHTML='';
+}
+
+function lmBuildWTDMain(){
+  var cfg=lmGetActiveCfg();
+  if(lmRange==='Week'){
+    var cur=lmAvg(cfg.week),lw=lmAvg(lmLwOf(cfg.week)),ly=lmAvg(lmLyOf(cfg.week));
+    var vsLw=+(cur-lw).toFixed(1),vsLy=+(cur-ly).toFixed(1);
+    var mon=currentMonday(),lwMon=addWeeks(mon,-1),lyMon=addWeeks(mon,-52);
+    var cb=document.getElementById('lm-wtdCardBlock');
+    cb.innerHTML='<div class="lm-wcard"><div class="lm-wcard-lbl">WTD Current</div><div class="lm-wcard-val" style="color:#7F77DD">'+lmFmtVal(cur,cfg)+'</div></div>'
+      +'<div class="lm-wcard"><div class="lm-wcard-lbl">WTD Last Week</div><div class="lm-wcard-val" style="color:#E2784A">'+lmFmtVal(lw,cfg)+'</div><div class="lm-wcard-sub '+(vsLw<0?'lm-pos':'lm-neg')+'">'+(vsLw>0?'+':'')+vsLw+cfg.unit+'</div></div>'
+      +'<div class="lm-wcard"><div class="lm-wcard-lbl">WTD Last Year</div><div class="lm-wcard-val" style="color:#639922">'+lmFmtVal(ly,cfg)+'</div><div class="lm-wcard-sub '+(vsLy<0?'lm-pos':'lm-neg')+'">'+(vsLy>0?'+':'')+vsLy+cfg.unit+'</div></div>';
+    if(lmOrg){var ov=+(cur*1.04+2).toFixed(1);cb.innerHTML+='<div class="lm-wcard"><div class="lm-wcard-lbl">Org Avg</div><div class="lm-wcard-val" style="color:#8B5CF6">'+lmFmtVal(ov,cfg)+'</div></div>';}
+    cb.style.display='flex';
+    var wtdKeys=['cur_wtd','lw_wtd','ly_wtd'];
+    var wtdColors=['#7F77DD','#E2784A','#639922'];
+    var barLabels=['Cur Wk\n'+mmdd(mon),'LW\n'+mmdd(lwMon),'LY\n'+mmdd(lyMon)];
+    var datasets=[{data:[cur,lw,ly],backgroundColor:wtdColors.map(function(c,i){return lmHiddenSeries.has(wtdKeys[i])?'#ddd':c;}),borderRadius:6,borderWidth:0,label:'WTD'}];
+    if(lmOrg){var ov2=+(cur*1.04+2).toFixed(1);datasets.push({type:'line',label:'Org Avg',data:[ov2,ov2,ov2],borderColor:'#8B5CF6',backgroundColor:'transparent',borderWidth:2,pointRadius:4,pointBackgroundColor:'#8B5CF6',fill:false,order:0,hidden:lmHiddenSeries.has('org')});}
+    if(lmChain){var cv2=+(cur*0.97-1).toFixed(1);datasets.push({type:'line',label:'Chain Avg',data:[cv2,cv2,cv2],borderColor:'#D97706',backgroundColor:'transparent',borderWidth:2,borderDash:[3,3],pointRadius:4,pointBackgroundColor:'#D97706',fill:false,order:0,hidden:lmHiddenSeries.has('chain')});}
+    var ctx=document.getElementById('lm-mainC');if(!ctx)return;
+    lmCharts.main=new Chart(ctx,{type:'bar',data:{labels:barLabels,datasets:datasets},options:lmBaseOpts(cfg)});
+    document.getElementById('lm-mainLgd').innerHTML=lmBuildLegend(lmGetLegendItems(cfg,false,true));
+  }else{
+    var sd2=document.getElementById('lm-sd')?document.getElementById('lm-sd').value:'';
+    var ed2=document.getElementById('lm-ed')?document.getElementById('lm-ed').value:'';
+    var rd2=lmGetRangeData(cfg,lmRange,sd2,ed2);
+    var labels2=rd2.labels,data2=rd2.data,ly2=lmLyOf(data2);
+    var datasets2=[{type:'bar',label:'WTD Current',data:data2,backgroundColor:cfg.color+'BB',borderRadius:4,borderWidth:0,order:2,hidden:lmHiddenSeries.has('current')},{type:'line',label:'Last Year',data:ly2,borderColor:'#639922',backgroundColor:'transparent',borderWidth:2,borderDash:[5,3],pointRadius:3,pointBackgroundColor:'#639922',tension:0.35,fill:false,order:1,hidden:lmHiddenSeries.has('ly')}];
+    if(lmOrg)datasets2.push(lmOrgDs(data2));
+    var ctx2=document.getElementById('lm-mainC');if(!ctx2)return;
+    lmCharts.main=new Chart(ctx2,{type:'bar',data:{labels:labels2,datasets:datasets2},options:lmBaseOpts(cfg)});
+    document.getElementById('lm-mainLgd').innerHTML=lmBuildLegend([{key:'current',label:'WTD Current',color:cfg.color,style:'sq'},{key:'ly',label:'Last Year',color:'#639922',style:'dash'}].concat(lmOrg?[{key:'org',label:'Org Avg',color:'#8B5CF6',style:'solid'}]:[]));
+  }
+}
+
+// ── SUB CHARTS ────────────────────────────────────────────────────────────────
+function lmBuildSubCharts(){
+  var row=document.getElementById('lm-subChartsRow');if(!row)return;
+  row.innerHTML='';
+  Object.keys(lmCharts.sup).forEach(function(k){if(lmCharts.sup[k]){lmCharts.sup[k].destroy();delete lmCharts.sup[k];}});
+  if(lmSupMode||lmRange==='Day'){var sp=document.getElementById('lm-subPaneWrap');if(sp)sp.style.display='none';return;}
+  var cfg=KPI_CFG[lmCurKPI];
+  if(!cfg.supporting||cfg.supporting.length===0){document.getElementById('lm-subPaneWrap').style.display='none';return;}
+  document.getElementById('lm-subPaneWrap').style.display='';
+  var isTable=lmView==='table';
+  cfg.supporting.forEach(function(s){
+    if(lmRange==='Day')lmBuildOneDaySup(s,isTable);
+    else if(lmWtd)lmBuildOneSupWTD(s,isTable);
+    else lmBuildOneSup(s,isTable);
+  });
+}
+
+function lmBuildOneDaySup(s,isTable){
+  var scfg=Object.assign({},s);
+  var cur=lmAvg(scfg.day||scfg.week),lw=lmAvg(lmLwOf(scfg.day||scfg.week)),ly=lmAvg(lmLyOf(scfg.day||scfg.week));
+  var yest=addDays(new Date(),-1),lwDay=addDays(yest,-7),lyDay=addDays(yest,-364);
+  var row=document.getElementById('lm-subChartsRow');
+  var col=document.createElement('div');col.className='lm-sub-chart-col';col.id='lm-subCol_'+s.key;
+  col.innerHTML='<div class="lm-sub-cbt"><span style="width:8px;height:8px;border-radius:50%;background:'+s.iconColor+';display:inline-block;flex-shrink:0;"></span><span>'+s.label+'</span><span style="font-size:10px;color:#9295a0;font-weight:400;margin-left:2px;">'+s.value+' <span class="'+(s.up?'lm-pos':'lm-neg')+'" style="font-size:9px;">'+s.change+'</span></span></div>'
+    +'<div class="lm-sub-chwrap" style="display:'+(isTable?'none':'block')+'"><canvas id="lm-subC_'+s.key+'"></canvas></div>'
+    +'<div id="lm-subTbl_'+s.key+'" style="display:'+(isTable?'block':'none')+';overflow-x:auto;max-height:200px;overflow-y:auto;"><table class="lm-tbl"><thead><tr><th>Period</th><th>Value</th>'+(lmOrg?'<th>Org</th>':'')+'</tr></thead><tbody><tr><td>Today ('+mmdd(yest)+')</td><td>'+lmFmtVal(cur,scfg)+'</td>'+(lmOrg?'<td style="color:#8B5CF6">'+lmFmtVal(+(cur*1.04+2).toFixed(1),scfg)+'</td>':'')+'</tr><tr><td>LW ('+mmdd(lwDay)+')</td><td>'+lmFmtVal(lw,scfg)+'</td>'+(lmOrg?'<td style="color:#8B5CF6">'+lmFmtVal(+(lw*1.04+2).toFixed(1),scfg)+'</td>':'')+'</tr><tr><td>LY ('+mmdd(lyDay)+')</td><td>'+lmFmtVal(ly,scfg)+'</td>'+(lmOrg?'<td style="color:#8B5CF6">'+lmFmtVal(+(ly*1.04+2).toFixed(1),scfg)+'</td>':'')+'</tr></tbody></table></div>'
+    +'<div class="lm-lgrow" id="lm-subLgd_'+s.key+'" style="margin-top:4px;font-size:10px;"></div>';
+  row.appendChild(col);
+  var ctx=document.getElementById('lm-subC_'+s.key);if(!ctx)return;
+  var barLabels=['Today\n'+mmdd(yest),'Last Week\n'+mmdd(lwDay),'Last Year\n'+mmdd(lyDay)];
+  var barCols=[s.iconColor+'BB','#E2784A99','#63992299'];
+  var datasets=[{data:[cur,lw,ly],backgroundColor:barCols,borderRadius:4,borderWidth:0,label:'Daily',categoryPercentage:0.55,barPercentage:0.75}];
+  if(lmOrg){var ov=+(cur*1.04+2).toFixed(1);datasets.push({type:'line',label:'Org Avg',data:[ov,ov,ov],borderColor:'#8B5CF6',backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:'#8B5CF6',fill:false,order:0,hidden:lmHiddenSeries.has('org')});}
+  lmCharts.sup[s.key]=new Chart(ctx,{type:'bar',data:{labels:barLabels,datasets:datasets},options:lmBaseOpts(scfg)});
+  var lgd=document.getElementById('lm-subLgd_'+s.key);
+  if(lgd)lgd.innerHTML=lmBuildLegend([{key:'cur_day',label:'Current',color:s.iconColor,style:'sq'},{key:'lw_day',label:'Last Week',color:'#E2784A',style:'sq'},{key:'ly_day',label:'Last Year',color:'#639922',style:'sq'}].concat(lmOrg?[{key:'org',label:'Org Avg',color:'#8B5CF6',style:'solid'}]:[]));
+}
+
+function lmBuildOneSup(s,isTable){
+  var scfg=Object.assign({},s);
+  var sd=document.getElementById('lm-sd')?document.getElementById('lm-sd').value:'';
+  var ed=document.getElementById('lm-ed')?document.getElementById('lm-ed').value:'';
+  var rd=lmGetRangeData(scfg,lmRange,sd,ed);var labels=rd.labels,data=rd.data;
+  var lw=lmLwOf(data),ly=lmLyOf(data);
+  var isLine=lmView==='line';
+  var showLW=lmRange!=='Month';
+  var row=document.getElementById('lm-subChartsRow');
+  var col=document.createElement('div');col.className='lm-sub-chart-col';col.id='lm-subCol_'+s.key;
+  col.innerHTML='<div class="lm-sub-cbt"><span style="width:8px;height:8px;border-radius:50%;background:'+s.iconColor+';display:inline-block;flex-shrink:0;"></span><span>'+s.label+'</span><span style="font-size:10px;color:#9295a0;font-weight:400;margin-left:2px;">'+s.value+' <span class="'+(s.up?'lm-pos':'lm-neg')+'" style="font-size:9px;">'+s.change+'</span></span></div>'
+    +'<div class="lm-sub-chwrap" style="display:'+(isTable?'none':'block')+'"><canvas id="lm-subC_'+s.key+'"></canvas></div>'
+    +'<div id="lm-subTbl_'+s.key+'" style="display:'+(isTable?'block':'none')+';overflow-x:auto;max-height:165px;overflow-y:auto;"><table class="lm-tbl"><thead><tr><th>Period</th><th>Cur</th>'+(showLW?'<th>LW</th>':'')+'<th>LY</th>'+(lmOrg?'<th>Org</th>':'')+'</tr></thead><tbody id="lm-subTbody_'+s.key+'"></tbody><tfoot id="lm-subTFoot_'+s.key+'"></tfoot></table></div>'
+    +'<div class="lm-lgrow" id="lm-subLgd_'+s.key+'" style="margin-top:4px;font-size:10px;"></div>';
+  row.appendChild(col);
+  var ctx=document.getElementById('lm-subC_'+s.key);if(!ctx)return;
+  var datasets=[{type:isLine?'line':'bar',label:s.label,data:data,backgroundColor:s.iconColor+'BB',borderColor:s.iconColor,borderWidth:isLine?2:0,borderRadius:3,pointRadius:isLine?2:0,pointBackgroundColor:s.iconColor,tension:0.35,fill:false,order:2,hidden:lmHiddenSeries.has('current')}];
+  if(showLW)datasets.push({type:'line',label:'Last Week',data:lw,borderColor:'#E2784A',backgroundColor:'transparent',borderWidth:1.5,borderDash:[4,3],pointRadius:2,pointBackgroundColor:'#E2784A',tension:0.35,fill:false,order:1,hidden:lmHiddenSeries.has('lw')});
+  datasets.push({type:'line',label:'Last Year',data:ly,borderColor:'#639922',backgroundColor:'transparent',borderWidth:1.5,borderDash:[4,3],pointRadius:2,pointBackgroundColor:'#639922',tension:0.35,fill:false,order:1,hidden:lmHiddenSeries.has('ly')});
+  if(lmOrg)datasets.push(lmOrgDs(data,s.label+' Org'));
+  lmCharts.sup[s.key]=new Chart(ctx,{type:isLine?'line':'bar',data:{labels:labels,datasets:datasets},options:lmBaseOpts(scfg,labels.length)});
+  var lgd=document.getElementById('lm-subLgd_'+s.key);
+  if(lgd)lgd.innerHTML=lmBuildLegend(lmGetLegendItems({label:s.label,color:s.iconColor},showLW,false));
+  var tbody=document.getElementById('lm-subTbody_'+s.key);
+  var org=lmOrg?orgAvg(data):null;
+  if(tbody)tbody.innerHTML=labels.map(function(l,i){return'<tr><td>'+l+'</td><td>'+lmFmtVal(data[i],scfg)+'</td>'+(showLW?'<td>'+lmFmtVal(lw[i],scfg)+'</td>':'')+'<td>'+lmFmtVal(ly[i],scfg)+'</td>'+(org?'<td style="color:#8B5CF6;font-weight:500">'+lmFmtVal(org[i],scfg)+'</td>':'')+'</tr>';}).join('');
+  var stfoot=document.getElementById('lm-subTFoot_'+s.key);
+  if(stfoot){
+    var sIsAvg=!scfg.isCur,sfn=function(a){return a.reduce(function(t,v){return t+v;},0);};
+    var sfLabel=sIsAvg?'Average':'Total';
+    var sfVal=sIsAvg?lmFmtVal(lmAvg(data),scfg):lmFmtVal(+sfn(data).toFixed(1),scfg);
+    var sfLw=showLW?(sIsAvg?lmFmtVal(lmAvg(lw),scfg):lmFmtVal(+sfn(lw).toFixed(1),scfg)):null;
+    var sfLy=sIsAvg?lmFmtVal(lmAvg(ly),scfg):lmFmtVal(+sfn(ly).toFixed(1),scfg);
+    stfoot.innerHTML='<tr><td>'+sfLabel+'</td><td>'+sfVal+'</td>'+(sfLw?'<td>'+sfLw+'</td>':'')+'<td>'+sfLy+'</td>'+(org?'<td style="color:#8B5CF6">'+lmFmtVal(lmAvg(org),scfg)+'</td>':'')+'</tr>';
+  }
+}
+
+function lmBuildOneSupWTD(s,isTable){
+  var scfg=Object.assign({},s);
+  var row=document.getElementById('lm-subChartsRow');
+  var col=document.createElement('div');col.className='lm-sub-chart-col';col.id='lm-subCol_'+s.key;
+  if(lmRange==='Week'){
+    var cur=lmAvg(scfg.week),lw=lmAvg(lmLwOf(scfg.week)),ly=lmAvg(lmLyOf(scfg.week));
+    var vsLw=+(cur-lw).toFixed(1),vsLy=+(cur-ly).toFixed(1);
+    var mon=currentMonday(),lwMon=addWeeks(mon,-1),lyMon=addWeeks(mon,-52);
+    col.innerHTML='<div class="lm-sub-cbt"><span style="width:8px;height:8px;border-radius:50%;background:'+s.iconColor+';display:inline-block;flex-shrink:0;"></span><span>'+s.label+'</span><span style="font-size:10px;color:#9295a0;font-weight:400;margin-left:2px;">'+s.value+' <span class="'+(s.up?'lm-pos':'lm-neg')+'" style="font-size:9px;">'+s.change+'</span></span></div>'
+      +'<div class="lm-sub-chwrap" style="display:'+(isTable?'none':'block')+'"><canvas id="lm-subC_'+s.key+'"></canvas></div>'
+      +'<div id="lm-subTbl_'+s.key+'" style="display:'+(isTable?'block':'none')+';overflow-x:auto;max-height:150px;overflow-y:auto;"><table class="lm-tbl"><thead><tr><th>Period</th><th>Cur WTD</th><th>LW WTD</th><th>LY WTD</th>'+(lmOrg?'<th>Org</th>':'')+'</tr></thead><tbody><tr><td>WTD</td><td>'+lmFmtVal(cur,scfg)+'</td><td>'+lmFmtVal(lw,scfg)+'</td><td>'+lmFmtVal(ly,scfg)+'</td>'+(lmOrg?'<td style="color:#8B5CF6;font-weight:500">'+lmFmtVal(+(cur*1.04+2).toFixed(1),scfg)+'</td>':'')+'</tr></tbody></table></div>'
+      +'<div class="lm-lgrow" id="lm-subLgd_'+s.key+'" style="margin-top:4px;font-size:10px;"></div>';
+    row.appendChild(col);
+    var ctx=document.getElementById('lm-subC_'+s.key);if(!ctx)return;
+    var wtdColors=['#7F77DD','#E2784A','#639922'];
+    var barLabels=['Cur Wk\n'+mmdd(mon),'LW\n'+mmdd(lwMon),'LY\n'+mmdd(lyMon)];
+    var datasets=[{data:[cur,lw,ly],backgroundColor:wtdColors.map(function(c,i){return lmHiddenSeries.has(['cur_wtd','lw_wtd','ly_wtd'][i])?'#ddd':c;}),borderRadius:4,borderWidth:0,label:'WTD'}];
+    if(lmOrg){var ov=+(cur*1.04+2).toFixed(1);datasets.push({type:'line',label:'Org Avg',data:[ov,ov,ov],borderColor:'#8B5CF6',backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:'#8B5CF6',fill:false,order:0,hidden:lmHiddenSeries.has('org')});}
+    lmCharts.sup[s.key]=new Chart(ctx,{type:'bar',data:{labels:barLabels,datasets:datasets},options:lmBaseOpts(scfg)});
+    var lgd=document.getElementById('lm-subLgd_'+s.key);
+    if(lgd)lgd.innerHTML=lmBuildLegend(lmGetLegendItems(scfg,false,true));
+  }else{
+    var sd=document.getElementById('lm-sd')?document.getElementById('lm-sd').value:'';
+    var ed=document.getElementById('lm-ed')?document.getElementById('lm-ed').value:'';
+    var rd=lmGetRangeData(scfg,lmRange,sd,ed);var labels=rd.labels,data=rd.data,ly=lmLyOf(data);
+    col.innerHTML='<div class="lm-sub-cbt"><span style="width:8px;height:8px;border-radius:50%;background:'+s.iconColor+';display:inline-block;flex-shrink:0;"></span><span>'+s.label+'</span><span style="font-size:10px;color:#9295a0;font-weight:400;margin-left:2px;">'+s.value+' <span class="'+(s.up?'lm-pos':'lm-neg')+'" style="font-size:9px;">'+s.change+'</span></span></div>'
+      +'<div class="lm-sub-chwrap" style="display:'+(isTable?'none':'block')+'"><canvas id="lm-subC_'+s.key+'"></canvas></div>'
+      +'<div class="lm-lgrow" id="lm-subLgd_'+s.key+'" style="margin-top:4px;font-size:10px;"></div>';
+    row.appendChild(col);
+    var ctx2=document.getElementById('lm-subC_'+s.key);if(!ctx2)return;
+    var datasets2=[{type:'bar',label:'WTD Current',data:data,backgroundColor:scfg.iconColor+'BB',borderRadius:3,borderWidth:0,order:2,hidden:lmHiddenSeries.has('current')},{type:'line',label:'Last Year',data:ly,borderColor:'#639922',backgroundColor:'transparent',borderWidth:1.5,borderDash:[4,3],pointRadius:2,pointBackgroundColor:'#639922',tension:0.35,fill:false,order:1,hidden:lmHiddenSeries.has('ly')}];
+    if(lmOrg)datasets2.push(lmOrgDs(data,s.label+' Org'));
+    lmCharts.sup[s.key]=new Chart(ctx2,{type:'bar',data:{labels:labels,datasets:datasets2},options:lmBaseOpts(scfg)});
+    var lgd2=document.getElementById('lm-subLgd_'+s.key);
+    if(lgd2)lgd2.innerHTML=lmBuildLegend([{key:'current',label:'WTD Current',color:scfg.iconColor,style:'sq'},{key:'ly',label:'Last Year',color:'#639922',style:'dash'}].concat(lmOrg?[{key:'org',label:'Org Avg',color:'#8B5CF6',style:'solid'}]:[]));
+  }
+}
+
+// ── SUP KPI CARDS ─────────────────────────────────────────────────────────────
+function lmRenderSupKPICards(){
+  var cfg=KPI_CFG[lmCurKPI];
+  var el=document.getElementById('lm-supKpis');if(!el)return;
+  el.innerHTML=cfg.supporting.map(function(s){
+    return'<div class="lm-skpi '+(lmActiveSup===s.key?'active-sup':'')+'" onclick="lmClickSup(\''+s.key+'\')">'
+      +'<div class="lm-skpi-icon" style="background:'+s.iconBg+';color:'+s.iconColor+'">'+s.icon+'</div>'
+      +'<div><div class="lm-skpi-lbl">'+s.label+'</div><div style="display:flex;align-items:baseline;"><span class="lm-skpi-val">'+s.value+'</span><span class="lm-skpi-chg '+(s.up?'lm-pos':'lm-neg')+'">'+s.change+'</span></div></div>'
+      +'</div>';
+  }).join('');
+}
+
+window.lmClickSup=function(key){
+  lmActiveSup=lmActiveSup===key?null:key;
+  lmRenderSupKPICards();
+  if(lmActiveSup){
+    document.querySelectorAll('.lm-sub-chart-col').forEach(function(c){
+      var isT=c.id==='lm-subCol_'+key;
+      c.style.background=isT?'#FAFBFF':'';c.style.borderTop=isT?'2px solid #5b52d4':'';
+    });
+    var wrap=document.getElementById('lm-subPaneWrap');
+    if(wrap)setTimeout(function(){wrap.scrollIntoView({behavior:'smooth',block:'nearest'});},80);
+  }else{
+    document.querySelectorAll('.lm-sub-chart-col').forEach(function(c){c.style.background='';c.style.borderTop='';});
+  }
+};
+
+// ── SvS ───────────────────────────────────────────────────────────────────────
+function lmBuildSvS(){
+  lmDestroyChart('svs');
+  lmRenderStoreList();
+  var cfg=KPI_CFG[lmCurKPI];var vals=cfg.week;
+  var selected=LM_STORES.map(function(s,i){return Object.assign({},s,{idx:i,val:vals[i%vals.length]});}).filter(function(s){return lmSelectedStores.has(s.idx);});
+  var sorted=selected.slice().sort(function(a,b){return lmSvsSort==='asc'?a.rank-b.rank:b.rank-a.rank;});
+  var isEmpty=sorted.length===0;
+  var isTable=lmView==='table';
+  var emptyEl=document.getElementById('lm-svsEmpty');
+  var chwrap=document.querySelector('#lm-svsArea .lm-chwrap');
+  var tblWrap=document.getElementById('lm-svsTableWrap');
+  var lgd=document.getElementById('lm-svsLgd');
+  if(emptyEl)emptyEl.style.display=isEmpty?'flex':'none';
+  if(chwrap)chwrap.style.display=(!isEmpty&&!isTable)?'block':'none';
+  if(tblWrap)tblWrap.style.display=(!isEmpty&&isTable)?'block':'none';
+  if(lgd)lgd.style.display=isEmpty?'none':'';
+  if(isEmpty)return;
+  var isLine=lmView==='line';
+  var svsVals=sorted.map(function(s){return s.val;});
+  var svsAvg=lmAvg(svsVals);
+  var datasets=[{
+    type:isLine?'line':'bar',
+    data:svsVals,label:cfg.label,
+    backgroundColor:isLine?'transparent':cfg.color+'BB',
+    borderColor:cfg.color,borderWidth:isLine?2:0,borderRadius:isLine?0:4,
+    tension:0.35,fill:false,pointRadius:isLine?4:0,pointBackgroundColor:cfg.color
+  }];
+  if(lmOrg){var ov=+(svsAvg*1.04+2).toFixed(1);datasets.push({type:'line',label:'Org Avg',data:Array(sorted.length).fill(ov),borderColor:'#8B5CF6',backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:'#8B5CF6',fill:false});}
+  if(lmChain){var cv=+(svsAvg*0.97-1).toFixed(1);datasets.push({type:'line',label:'Chain Avg',data:Array(sorted.length).fill(cv),borderColor:'#D97706',backgroundColor:'transparent',borderWidth:2,borderDash:[3,3],pointRadius:3,pointBackgroundColor:'#D97706',fill:false});}
+  var ctx=document.getElementById('lm-svsC');if(!ctx)return;
+  lmCharts.svs=new Chart(ctx,{type:'bar',data:{labels:sorted.map(function(s){return s.name.split(' ')[0];}),datasets:datasets},options:lmBaseOpts(cfg)});
+  var svsTbody=document.getElementById('lm-svsTbody');
+  if(svsTbody)svsTbody.innerHTML=sorted.map(function(s){return'<tr><td>#'+s.rank+'</td><td>'+s.name+'</td><td>'+lmFmtVal(s.val,cfg)+'</td></tr>';}).join('');
+  var lgdLbl=document.getElementById('lm-svsLgdLbl');if(lgdLbl)lgdLbl.textContent=cfg.label;
+}
+
+// ── STORE LIST ────────────────────────────────────────────────────────────────
+function lmRenderStoreList(){
+  var filtered=LM_STORES.filter(function(s){return lmSvsSearch===''||s.name.toLowerCase().includes(lmSvsSearch.toLowerCase());});
+  var sorted=filtered.slice().sort(function(a,b){return lmSvsSort==='asc'?a.rank-b.rank:b.rank-a.rank;});
+  var cntEl=document.getElementById('lm-svsSelCount');if(cntEl)cntEl.textContent=lmSelectedStores.size+'/'+LM_STORES.length;
+  var listEl=document.getElementById('lm-storeList');if(!listEl)return;
+  listEl.innerHTML=sorted.map(function(s){
+    var i=LM_STORES.indexOf(s);var isSel=lmSelectedStores.has(i);
+    return'<div class="lm-store-item '+(isSel?'top':'oth')+'" onclick="lmToggleStore('+i+')">'
+      +'<span class="lm-sn" style="font-weight:'+(isSel?'600':'400')+';color:'+(isSel?'#fff':'#9295a0')+';">'+s.name+'</span>'
+      +'<span class="lm-sr">'+s.rank+'</span></div>';
+  }).join('');
+}
+
+window.lmToggleStore=function(i){
+  if(lmSelectedStores.has(i))lmSelectedStores.delete(i);else lmSelectedStores.add(i);
+  lmRenderStoreList();lmBuildSvS();
+};
+
+// ── INTERACTIONS ──────────────────────────────────────────────────────────────
+window.lmToggleKMenu=function(){
+  lmMenuOpen=!lmMenuOpen;
+  var m=document.getElementById('lm-kpiMenu');if(m)m.classList.toggle('open',lmMenuOpen);
+};
+
+window.lmSelectKPI=function(kpi){
+  lmCurKPI=kpi;lmSupMode=false;lmSupKpiKey=null;lmMenuOpen=false;lmActiveSup=null;
+  var m=document.getElementById('lm-kpiMenu');if(m)m.classList.remove('open');
+  var cfg=KPI_CFG[kpi];
+  var lbl=document.getElementById('lm-mainKpiLbl');if(lbl)lbl.textContent=cfg.label;
+  var dot=document.getElementById('lm-mainKpiDot');if(dot)dot.style.background=cfg.color;
+  var cbdot=document.getElementById('lm-mainCBdot');if(cbdot)cbdot.style.background=cfg.color;
+  var cblbl=document.getElementById('lm-mainCBlbl');if(cblbl)cblbl.textContent=cfg.label;
+  var rankEl=document.getElementById('lm-rankNum');if(rankEl)rankEl.textContent='#'+(LM_STORE_RANK[kpi]||1);
+  lmBuildKpiMenu();
+  lmRenderSupKPICards();lmBuildMain();
+};
+
+window.lmSwitchTab=function(t){
+  lmTab=t;
+  var th=document.getElementById('lm-tabHist'),ts=document.getElementById('lm-tabSvS');
+  if(th)th.classList.toggle('active',t==='hist');
+  if(ts)ts.classList.toggle('active',t==='svs');
+  var histSB=document.getElementById('lm-histSB'),svsSB=document.getElementById('lm-svsSB');
+  var histArea=document.getElementById('lm-histArea'),svsArea=document.getElementById('lm-svsArea');
+  var subPane=document.getElementById('lm-subPaneWrap');
+  if(histSB)histSB.style.display=t==='hist'?'':'none';
+  if(svsSB)svsSB.style.display=t==='svs'?'block':'none';
+  if(histArea)histArea.style.display=t==='hist'?'':'none';
+  if(svsArea)svsArea.style.display=t==='svs'?'':'none';
+  if(subPane)subPane.style.display=t==='svs'?'none':'';
+  if(t==='svs')lmBuildSvS();
+};
+
+window.lmSelComp=function(el){
+  document.querySelectorAll('.lm-citem').forEach(function(i){i.classList.remove('sel');});el.classList.add('sel');
+};
+
+function lmGetYestDisplay(){
+  var d=new Date();d.setDate(d.getDate()-1);
+  return (d.getMonth()+1).toString().padStart(2,'0')+'/'+d.getDate().toString().padStart(2,'0')+'/'+d.getFullYear();
+}
+function lmGetWeekDisplay(){
+  var mon=currentMonday(),sun=addDays(mon,6);
+  return mmdd(mon)+'/'+mon.getFullYear()+' – '+mmdd(sun)+'/'+sun.getFullYear();
+}
+function lmGetMonthDisplay(){
+  var d=new Date();
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[d.getMonth()]+' '+d.getFullYear();
+}
+function lmUpdateDateDisplay(){
+  var el=document.getElementById('lm-dateDisplay');if(!el)return;
+  if(lmModalMode==='daily'){
+    el.innerHTML='<span class="lm-date-pill">'+lmGetYestDisplay()+'</span>';
+  }else if(lmModalMode==='weekly'){
+    el.innerHTML='<span class="lm-date-pill">'+lmGetWeekDisplay()+'</span>';
+  }else if(lmModalMode==='monthly'){
+    el.innerHTML='<span class="lm-date-pill">'+lmGetMonthDisplay()+'</span>';
+  }else{
+    el.innerHTML='<input type="date" class="lm-date-inp" id="lm-sd" onchange="lmApplyCustom()">'
+      +'<span style="font-size:11px;color:#6b6d7a;">to</span>'
+      +'<input type="date" class="lm-date-inp" id="lm-ed" onchange="lmApplyCustom()">';
+  }
+}
+window.lmSetModeNew=function(btn,mode){
+  lmModalMode=mode;
+  document.querySelectorAll('#lm-rangeBtns .lm-rbtn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  if(mode==='daily'){lmRange='Day';lmWtd=false;}
+  else if(mode==='weekly'){lmRange='Week';}
+  else if(mode==='monthly'){lmRange='Month';lmWtd=false;}
+  else{lmRange='Custom';lmWtd=false;}
+  if(mode!=='weekly'){
+    var dailyBtn=document.getElementById('lm-wtdDaily'),weekBtn=document.getElementById('lm-wtdWTD');
+    if(dailyBtn)dailyBtn.classList.add('active');
+    if(weekBtn)weekBtn.classList.remove('active');
+    lmGranularity='day';
+  }
+  lmUpdateDateDisplay();
+  if(mode!=='custom')lmBuildMain();
+  else lmBuildCompStats();
+};
+
+window.lmApplyCustom=function(){
+  var sd=document.getElementById('lm-sd'),ed=document.getElementById('lm-ed');
+  if(sd&&ed&&sd.value&&ed.value&&new Date(ed.value)>=new Date(sd.value))lmBuildMain();
+};
+
+window.lmToggleWTD=function(on){
+  lmGranularity=on?'week':'day';
+  lmWtd=on&&lmRange==='Week';
+  var daily=document.getElementById('lm-wtdDaily'),weekBtn=document.getElementById('lm-wtdWTD');
+  if(daily)daily.classList.toggle('active',!on);
+  if(weekBtn)weekBtn.classList.toggle('active',on);
+  lmBuildMain();
+};
+
+window.lmToggleOrg=function(){
+  var chk=document.getElementById('lm-orgChk');if(!chk)return;
+  lmOrg=chk.checked;
+  var btn=document.getElementById('lm-orgToggleBtn');if(btn)btn.classList.toggle('on',lmOrg);
+  if(lmTab==='svs')lmBuildSvS();else lmBuildMain();
+};
+
+window.lmToggleChain=function(){
+  var chk=document.getElementById('lm-chainChk');if(!chk)return;
+  lmChain=chk.checked;
+  var btn=document.getElementById('lm-chainToggleBtn');if(btn)btn.classList.toggle('on',lmChain);
+  if(lmTab==='svs')lmBuildSvS();else lmBuildMain();
+};
+
+window.lmExportCSV=function(){
+  var cfg=lmGetActiveCfg();
+  var sd=document.getElementById('lm-sd')?document.getElementById('lm-sd').value:'';
+  var ed=document.getElementById('lm-ed')?document.getElementById('lm-ed').value:'';
+  var rd=lmGetRangeData(cfg,lmRange,sd,ed);
+  var labels=rd.labels,data=rd.data;
+  var showLW=lmRange!=='Month';
+  var lw=lmLwOf(data),ly=lmLyOf(data);
+  var headers=['Period','Current'];
+  if(showLW)headers.push('Last Week');
+  headers.push('Last Year');
+  if(lmOrg)headers.push('Org Avg');
+  if(lmChain)headers.push('Chain Avg');
+  var org=lmOrg?orgAvg(data):null;
+  var chainData=lmChain?data.map(function(v){return+(v*0.97-1).toFixed(1);}):null;
+  var rows=[headers.join(',')];
+  labels.forEach(function(l,i){
+    var row=['"'+l+'"',data[i]];
+    if(showLW)row.push(lw[i]);
+    row.push(ly[i]);
+    if(org)row.push(org[i]);
+    if(chainData)row.push(chainData[i]);
+    rows.push(row.join(','));
+  });
+  var csv=rows.join('\n');
+  var blob=new Blob([csv],{type:'text/csv'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download=(cfg.label||'kpi').replace(/[^a-z0-9]/gi,'_')+'_'+lmRange+'.csv';a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+};
+
+window.lmSelectSupKPI=function(parentKpi,supKey){
+  lmCurKPI=parentKpi;lmSupMode=true;lmSupKpiKey=supKey;lmMenuOpen=false;lmActiveSup=null;
+  var m=document.getElementById('lm-kpiMenu');if(m)m.classList.remove('open');
+  var cfg=lmGetActiveCfg();
+  var lbl=document.getElementById('lm-mainKpiLbl');if(lbl)lbl.textContent=cfg.label;
+  var dot=document.getElementById('lm-mainKpiDot');if(dot)dot.style.background=cfg.color;
+  var cbdot=document.getElementById('lm-mainCBdot');if(cbdot)cbdot.style.background=cfg.color;
+  var cblbl=document.getElementById('lm-mainCBlbl');if(cblbl)cblbl.textContent=cfg.label;
+  lmBuildKpiMenu();
+  lmRenderSupKPICards();
+  lmBuildMain();
+};
+
+window.lmSetView=function(v){
+  lmView=v;
+  ['lm-vBar','lm-vLine','lm-vTable'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.remove('active');});
+  var target=document.getElementById(v==='bar'?'lm-vBar':v==='line'?'lm-vLine':'lm-vTable');if(target)target.classList.add('active');
+  if(lmTab==='svs'){lmBuildSvS();return;}
+  lmBuildMain();
+};
+
+window.lmToggleSvsSort=function(){
+  lmSvsSort=lmSvsSort==='asc'?'desc':'asc';
+  lmSelectedStores=lmSvsSort==='asc'?new Set([0,1,2,3,4]):new Set([3,4,5,6,7]);
+  lmBuildSvS();
+};
+
+window.lmFilterStores=function(val){lmSvsSearch=val;lmRenderStoreList();};
+
+// close on outside click
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.lm-kpi-wrap')&&lmMenuOpen){lmMenuOpen=false;var m=document.getElementById('lm-kpiMenu');if(m)m.classList.remove('open');}
+});
+
+// ── MODAL HTML TEMPLATE ───────────────────────────────────────────────────────
+var LM_TEMPLATE='<div class="lm-modal">'
+  +'<div class="lm-mhdr">'
+    +'<div class="lm-hrow1">'
+      +'<div class="lm-hrow1-left">'
+        +'<div class="lm-kpi-wrap">'
+          +'<div class="lm-msel" onclick="lmToggleKMenu()">'
+            +'<span class="lm-kdot" id="lm-mainKpiDot" style="background:#5b52d4"></span>'
+            +'<span id="lm-mainKpiLbl">Labor %</span>'
+            +'<svg width="11" height="11" viewBox="0 0 24 24" stroke="#9295a0" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'
+          +'</div>'
+          +'<div class="lm-kmenu" id="lm-kpiMenu"></div>'
+        +'</div>'
+        +'<div class="lm-tabg">'
+          +'<button class="lm-tbtn active" id="lm-tabHist" onclick="lmSwitchTab(\'hist\')">Historical</button>'
+          +'<button class="lm-tbtn" id="lm-tabSvS" onclick="lmSwitchTab(\'svs\')">Store vs Store</button>'
+        +'</div>'
+      +'</div>'
+      +'<div class="lm-rank-bar"><span class="lm-rank-label">Store Rank</span><span class="lm-rank-num" id="lm-rankNum">#5</span><span class="lm-rank-of">of <strong id="lm-rankTotal">25</strong> stores</span></div>'
+      +'<div class="lm-hicons">'
+        +'<button class="lm-vbtn active" id="lm-vBar" onclick="lmSetView(\'bar\')"><svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg></button>'
+        +'<button class="lm-vbtn" id="lm-vLine" onclick="lmSetView(\'line\')"><svg viewBox="0 0 24 24"><polyline points="3 17 8 11 13 14 19 6"/><circle cx="3" cy="17" r="1.5" fill="currentColor" stroke="none"/><circle cx="8" cy="11" r="1.5" fill="currentColor" stroke="none"/><circle cx="13" cy="14" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="6" r="1.5" fill="currentColor" stroke="none"/></svg></button>'
+        +'<button class="lm-vbtn" id="lm-vTable" onclick="lmSetView(\'table\')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>'
+        +'<button class="lm-vbtn lm-export-btn" onclick="lmExportCSV()" title="Export CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M4 20h16"/></svg></button>'
+        +'<button class="lm-cbtn" onclick="lmCloseModal()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>'
+      +'</div>'
+    +'</div>'
+  +'</div>'
+  +'<div class="lm-mbody">'
+    +'<div class="lm-sidebar" id="lm-histSB">'
+      +'<div class="lm-stitle">Comparison</div>'
+      +'<div id="lm-compStats"></div>'
+    +'</div>'
+    +'<div class="lm-svs-sb" id="lm-svsSB">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">'
+        +'<span style="font-size:11px;font-weight:600;font-family:Roboto,system-ui,sans-serif;">Stores</span>'
+        +'<span id="lm-svsSelCount" style="font-size:11px;color:#9295a0;font-family:Roboto,system-ui,sans-serif;">5/8</span>'
+      +'</div>'
+      +'<div class="lm-search-row">'
+        +'<div class="lm-search-box"><svg width="11" height="11" viewBox="0 0 24 24" stroke="#9295a0" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" id="lm-svsSearchInput" placeholder="Search..." oninput="lmFilterStores(this.value)"></div>'
+        +'<button class="lm-sort-btn" onclick="lmToggleSvsSort()" title="Sort"><svg width="13" height="13" viewBox="0 0 24 24" stroke="#5b52d4" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="5 12 12 5 19 12"/></svg></button>'
+      +'</div>'
+      +'<div id="lm-storeList"></div>'
+    +'</div>'
+    +'<div class="lm-scroll-outer" id="lm-scrollOuter">'
+      +'<div id="lm-histArea">'
+        +'<div class="lm-main-pane">'
+          +'<div class="lm-ctrls">'
+            +'<div style="flex:1;">'
+              +'<div class="lm-rgrp" id="lm-rangeBtns">'
+                +'<button class="lm-rbtn" id="lm-rDaily" onclick="lmSetModeNew(this,\'daily\')">Daily</button>'
+                +'<button class="lm-rbtn active" id="lm-rWeekly" onclick="lmSetModeNew(this,\'weekly\')">Weekly</button>'
+                +'<button class="lm-rbtn" id="lm-rMonthly" onclick="lmSetModeNew(this,\'monthly\')">Monthly</button>'
+                +'<button class="lm-rbtn" id="lm-rCustom" onclick="lmSetModeNew(this,\'custom\')">Custom</button>'
+                +'<div class="lm-date-disp" id="lm-dateDisplay"></div>'
+              +'</div>'
+            +'</div>'
+            +'<label class="lm-cmp-chk" id="lm-orgToggleBtn">'
+              +'<input type="checkbox" id="lm-orgChk" onchange="lmToggleOrg()">'
+              +'<span>vs Org</span>'
+            +'</label>'
+            +'<label class="lm-cmp-chk" id="lm-chainToggleBtn">'
+              +'<input type="checkbox" id="lm-chainChk" onchange="lmToggleChain()">'
+              +'<span>vs Chain</span>'
+            +'</label>'
+            +'<div class="lm-tabg">'
+              +'<button class="lm-tbtn active" id="lm-wtdDaily" onclick="lmToggleWTD(false)">Daily</button>'
+              +'<button class="lm-tbtn" id="lm-wtdWTD" onclick="lmToggleWTD(true)">Week</button>'
+            +'</div>'
+          +'</div>'
+          +'<div id="lm-wtdCardBlock" style="display:none;" class="lm-wtd-cards"></div>'
+          +'<div class="lm-cbt"><span class="lm-cbdot" id="lm-mainCBdot" style="background:#5b52d4"></span><span id="lm-mainCBlbl">Labor %</span></div>'
+          +'<div class="lm-chwrap" id="lm-mainChartWrap"><canvas id="lm-mainC"></canvas></div>'
+          +'<div id="lm-mainTableWrap" style="display:none;overflow-x:auto;"><table class="lm-tbl"><thead><tr id="lm-mainTHead"></tr></thead><tbody id="lm-mainTBody"></tbody><tfoot id="lm-mainTFoot"></tfoot></table></div>'
+          +'<div class="lm-lgrow" id="lm-mainLgd"></div>'
+        +'</div>'
+        +'<div class="lm-sub-pane-wrap" id="lm-subPaneWrap">'
+          +'<div class="lm-sub-charts-row" id="lm-subChartsRow"></div>'
+        +'</div>'
+      +'</div>'
+      +'<div id="lm-svsArea" class="lm-svs-pane" style="display:none;">'
+        +'<div id="lm-svsEmpty" style="display:none;align-items:center;justify-content:center;height:180px;color:#9295a0;font-size:12px;flex-direction:column;gap:6px;font-family:Roboto,system-ui,sans-serif;"><span>Select stores to compare</span></div>'
+        +'<div class="lm-chwrap"><canvas id="lm-svsC"></canvas></div>'
+        +'<div id="lm-svsTableWrap" style="display:none;overflow-x:auto;margin-top:8px;"><table class="lm-tbl"><thead><tr><th>Rank</th><th>Store</th><th>Value</th></tr></thead><tbody id="lm-svsTbody"></tbody></table></div>'
+        +'<div class="lm-lgrow" id="lm-svsLgd" style="margin-top:6px;"><span><span class="lm-lgsq" style="background:#7F77DD"></span><span id="lm-svsLgdLbl">Labor %</span></span></div>'
+      +'</div>'
+    +'</div>'
+  +'</div>'
++'</div>';
+
+// ── OPEN / CLOSE ──────────────────────────────────────────────────────────────
+window.openLaborModal=function(kpiId){
+  // Reset state
+  lmCurKPI=kpiId||'labor';
+  lmRange='Week';lmModalMode='weekly';lmWtd=false;lmOrg=false;lmChain=false;lmGranularity='week';lmTab='hist';lmView='bar';lmActiveSup=null;lmMenuOpen=false;
+  lmSupMode=false;lmSupKpiKey=null;
+  lmSvsSort='asc';lmSvsSearch='';lmSelectedStores=new Set([0,1,2,3,4]);lmHiddenSeries=new Set();
+  Object.keys(lmCharts.sup).forEach(function(k){if(lmCharts.sup[k]){lmCharts.sup[k].destroy();delete lmCharts.sup[k];}});
+  if(lmCharts.main){lmCharts.main.destroy();lmCharts.main=null;}
+  if(lmCharts.svs){lmCharts.svs.destroy();lmCharts.svs=null;}
+
+  var root=document.getElementById('kpi-modal-root');
+  root.innerHTML=LM_TEMPLATE;
+  root.classList.add('open');
+  lmUpdateDateDisplay();
+
+  // Set selected KPI in dropdown
+  var cfg=KPI_CFG[lmCurKPI];
+  var lbl=document.getElementById('lm-mainKpiLbl');if(lbl)lbl.textContent=cfg.label;
+  var dot=document.getElementById('lm-mainKpiDot');if(dot)dot.style.background=cfg.color;
+  var cbdot=document.getElementById('lm-mainCBdot');if(cbdot)cbdot.style.background=cfg.color;
+  var cblbl=document.getElementById('lm-mainCBlbl');if(cblbl)cblbl.textContent=cfg.label;
+  document.querySelectorAll('.lm-kopt').forEach(function(o){o.classList.toggle('active',o.dataset.kpi===lmCurKPI);});
+
+  lmBuildKpiMenu();
+  lmRenderSupKPICards();
+  lmBuildMain();
+  var rankEl=document.getElementById('lm-rankNum');if(rankEl)rankEl.textContent='#'+(LM_STORE_RANK[lmCurKPI]||1);
+
+  // Close on backdrop click
+  root.addEventListener('click',function(e){if(e.target===root)lmCloseModal();});
+};
+
+window.lmCloseModal=function(){
+  var root=document.getElementById('kpi-modal-root');
+  root.classList.remove('open');
+  setTimeout(function(){
+    Object.keys(lmCharts.sup).forEach(function(k){if(lmCharts.sup[k]){lmCharts.sup[k].destroy();delete lmCharts.sup[k];}});
+    if(lmCharts.main){lmCharts.main.destroy();lmCharts.main=null;}
+    if(lmCharts.svs){lmCharts.svs.destroy();lmCharts.svs=null;}
+    root.innerHTML='';
+  },250);
+};
+
+})();
+</script>
+
+</body>
+</html>
